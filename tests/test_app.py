@@ -159,6 +159,39 @@ class Racing(Base):
         self.race("homework")
         self.assertIs(self.fake.seen[-1]["enable_thinking"], False)
 
+    def test_each_engine_gets_its_own_thinking_switch(self):
+        off = {"omlx": ("omlx", {"enable_thinking": False}), "library": ("ollama", {"reasoning_effort": "none"}),
+               "vllm": ("vllm", {"chat_template_kwargs": {"enable_thinking": False, "thinking": False}}),
+               "organization_owner": ("lmstudio", {"reasoning_effort": "none"}),
+               "stubborn": ("", {"enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}})}
+        fields = ("enable_thinking", "reasoning_effort", "chat_template_kwargs", "thinking_budget")
+        self.add("demo-thinker")
+        for signed, (name, want) in off.items():
+            self.fake.signed = signed
+            for on in (True, False):
+                with self.subTest(engine=signed, thinking=on):
+                    self.post("/api/connect", {"provider": "server", "base_url": self.url, "key": self.key or ""})
+                    self.assertEqual(self.state()["lanes"][0]["engine"], name)
+                    self.post("/api/general/save", {**self.state()["settings"]["general"], "thinking": on})
+                    _, out = self.race("homework")
+                    sent = {k: v for k, v in self.fake.seen[-1].items() if k in fields}
+                    self.assertEqual(sent, want if not on else {"chat_template_kwargs": {"enable_thinking": True, "thinking": True}} if name == "vllm" else {})
+                    done = next(e for e in list(out.values())[0] if e["t"] == "done")
+                    if signed != "organization_owner":  # the pretend server has no LM Studio manners
+                        self.assertEqual(done["thought_first"], on or signed == "stubborn")
+                        self.assertEqual("thought anyway" in (done["note"] or ""), signed == "stubborn" and not on)
+        m = self.state()["settings"]["models"][0]
+        self.post("/api/models/save", {"model": {**m, "engine": "vllm"}})
+        self.assertEqual(self.state()["lanes"][0]["engine"], "vllm")
+        self.post("/api/models/save", {"model": {**m, "engine": "nonsense"}}, 400)
+
+    def test_cloud_models_get_no_thinking_setting(self):
+        self.add("demo-thinker", provider="other")
+        self.post("/api/general/save", {**self.state()["settings"]["general"], "thinking": False})
+        _, out = self.race("homework")
+        self.assertFalse({"enable_thinking", "reasoning_effort", "chat_template_kwargs"} & set(self.fake.seen[-1]))
+        self.assertNotIn("thought anyway", next(e for e in list(out.values())[0] if e["t"] == "done")["note"] or "")
+
     def test_copies_and_limit(self):
         self.add(copies=8)
         self.assertEqual(len(self.state()["lanes"]), 8)

@@ -64,10 +64,14 @@ class Fake(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self.path == "/" and self.server.signed == "library":
+            self.send_response(200)
+            self.end_headers()
+            return self.wfile.write(b"Ollama is running")
         if self.path != "/v1/models":
             return self.send(404, {"error": {"message": "not found"}})
         if self.ok_key():
-            self.send(200, {"object": "list", "data": [{"id": m, "object": "model", "created": 0, "owned_by": "demo"}
+            self.send(200, {"object": "list", "data": [{"id": m, "object": "model", "created": 0, "owned_by": self.server.signed}
                                                        for m in ("demo-quick", "demo-thinker", "demo-judge")]})
 
     def do_POST(self):
@@ -78,10 +82,12 @@ class Fake(BaseHTTPRequestHandler):
         model, user = body["model"], body["messages"][-1]["content"]
         if model not in ("demo-quick", "demo-thinker", "demo-judge"):
             return self.send(404, {"error": {"message": f"model {model} not found"}})
-        if self.server.strict and set(body) & {"enable_thinking", "thinking_budget", "stream_options", "response_format"}:
+        if self.server.strict and set(body) & {"enable_thinking", "thinking_budget", "reasoning_effort", "chat_template_kwargs", "stream_options", "response_format"}:
             return self.send(400, {"error": {"message": "unknown field"}})
         pace = self.server.pace
-        think = model == "demo-thinker" and body.get("enable_thinking") is not False
+        off = {"ollama": body.get("reasoning_effort") == "none", "library": body.get("reasoning_effort") == "none",
+               "vllm": (body.get("chat_template_kwargs") or {}).get("enable_thinking") is False, "stubborn": False}  # each engine only knows its own way
+        think = model == "demo-thinker" and not off.get(self.server.signed, body.get("enable_thinking") is False)
         answer = verdict(body) if model == "demo-judge" else (GOOD if model == "demo-quick" else BAD) if "expenses.csv" in user else PLAIN
         parts = re.findall(r"\S+\s*|\s+", answer)
         limit = body.get("max_tokens", 9999)
@@ -118,10 +124,10 @@ class Fake(BaseHTTPRequestHandler):
             self.server.dropped += 1
 
 
-def start(key=None, pace=1.0, strict=False):
+def start(key=None, pace=1.0, strict=False, signed="omlx"):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
     srv.daemon_threads = True
-    srv.key, srv.pace, srv.strict, srv.seen, srv.dropped = key, pace, strict, [], 0
+    srv.key, srv.pace, srv.strict, srv.seen, srv.dropped, srv.signed = key, pace, strict, [], 0, signed
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}/v1"
 

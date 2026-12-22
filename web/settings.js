@@ -85,16 +85,16 @@ function connForm(root) {
     const left = list.filter((x) => !have().has(x)); if (left.length === 1 && list.length === 1) ticked.add(left[0]);
     drawList();
   };
-  F.onmodel = () => {};
+  F.onmodel = () => {}; F.engine = ""; F.onengine = () => {};
   pick.onchange = () => { typed.hidden = pick.value !== "__type"; if (!typed.hidden) typed.focus(); F.onmodel(F.model()); };
   typed.onchange = () => F.onmodel(F.model());
   function say(t, cls) { msg.textContent = t; msg.className = "msg " + (cls || ""); }
   function paint() {
     [...seg.children].forEach((b) => b.classList.toggle("on", b.dataset.v === F.provider));
     const own = F.provider === "server" || F.provider === "other", has = F.keyed();
-    urlF.hidden = !own; hint.textContent = F.provider === "server" ? "oMLX, LM Studio, Ollama, or anything OpenAI-compatible." : F.provider === "other" ? "Any cloud service with an OpenAI-compatible address." : "";
+    urlF.hidden = !own; hint.textContent = F.provider === "server" ? "oMLX, Ollama, vLLM, LM Studio, or anything OpenAI-compatible." : F.provider === "other" ? "Any cloud service with an OpenAI-compatible address." : "";
     key.placeholder = has ? "Using your saved key. Type a new one to replace it." : F.provider === "server" ? "Leave empty if your server has none" : "Paste your key";
-    keepL.hidden = !cfg().keychain; forget.hidden = !has; say("");
+    keepL.hidden = !cfg().keychain; forget.hidden = !has; say(""); F.engine = ""; F.onengine();
   }
   let turn = 0;
   F.test = async () => {
@@ -102,7 +102,7 @@ function connForm(root) {
     try {
       const d = await api("/api/connect", { ...F.conn(), key: key.value });
       if (mine !== turn) return;
-      const n = d.models.length; say(n ? `Connected · ${n} model${n === 1 ? "" : "s"} found` : "Connected, but it lists no models. Type the name yourself.", "ok");
+      const n = d.models.length; F.engine = d.engine; F.onengine(); say(n ? `Connected${ENGINES[d.engine] ? " to " + ENGINES[d.engine] : ""} · ${n} model${n === 1 ? "" : "s"} found` : "Connected, but it lists no models. Type the name yourself.", "ok");
       const now = F.model(); F.setModel(now, d.models);
       if (!now && n === 1) { pick.value = d.models[0]; F.onmodel(d.models[0]); }
     } catch (e) { if (mine === turn) say(e.message, "bad"); }
@@ -120,21 +120,21 @@ const opened = new Map(), hostOf = (c) => (c.provider === "server" || c.provider
 function drawModels() {
   const list = $("model-list"), ms = cfg().models;
   // Everything the saved connections offer that isn't in the race yet, whether the key came from here or from the judge.
-  const free = found.flatMap((c) => c.models.filter((x) => !ms.some((m) => m.provider === c.provider && m.base_url === c.base_url && m.model === x)).map((x) => ({ provider: c.provider, base_url: c.base_url, model: x, free: true })));
+  const free = found.flatMap((c) => c.models.filter((x) => !ms.some((m) => m.provider === c.provider && m.base_url === c.base_url && m.model === x)).map((x) => ({ provider: c.provider, base_url: c.base_url, engine: c.engine, model: x, free: true })));
   const failed = found.filter((c) => c.error && !ms.some((m) => m.provider === c.provider && m.base_url === c.base_url));
   if (!ms.length && !free.length && !failed.length) { list.replaceChildren(el("div", "empty", "No models yet. Add the first one to start racing.")); $("same-mac").hidden = true; return; }
   const PILL = { ok: ["Connected", "ok"], key: ["Needs key", "warn"], down: ["Can't reach", "bad"], missing: ["Model not found", "warn"] };
   const added = (m) => {
     const row = el("div", "row" + (m.enabled ? "" : " off")), sw = el("span", "sw"), g = el("div", "grow"), [t, c] = PILL[(status[m.id] || {}).status] || ["Checking…", ""], pill = el("span", "pill " + c, t);
     sw.style.background = m.color; pill.title = (status[m.id] || {}).detail || "";
-    g.append(el("div", "t", m.name), el("div", "d", [NAMES[m.provider], hostOf(m), m.model, m.copies > 1 ? `${m.copies} copies` : ""].filter(Boolean).join(" · ")));
+    g.append(el("div", "t", m.name), el("div", "d", [ENGINES[m.engine || m.engine_found] || NAMES[m.provider], hostOf(m), m.model, m.copies > 1 ? `${m.copies} copies` : ""].filter(Boolean).join(" · ")));
     const edit = el("button", "btn small", "Edit"), tg = el("button", "tg"); tg.setAttribute("role", "switch"); tg.setAttribute("aria-label", `${m.name} on`); setSwitch(tg, m.enabled);
     edit.onclick = () => openDrawer(m); tg.onclick = attempt(async () => { await api("/api/models/toggle", { id: m.id, enabled: !m.enabled }); await refresh(); });
     row.append(sw, g, pill, edit, tg); return row;
   };
   const offer = (c) => {
     const row = el("div", "row"), g = el("div", "grow"), add = el("button", "btn small", "Add"); add.setAttribute("aria-label", `Add ${c.model}`);
-    g.append(el("div", "", c.model), el("div", "d", [NAMES[c.provider], hostOf(c)].filter(Boolean).join(" · ")));
+    g.append(el("div", "", c.model), el("div", "d", [ENGINES[c.engine] || NAMES[c.provider], hostOf(c)].filter(Boolean).join(" · ")));
     add.onclick = attempt(async () => { add.disabled = true; try { await addSeveral([c.model], { provider: c.provider, base_url: c.base_url }, {}); } finally { add.disabled = false; } });
     row.append(g, add); return row;
   };
@@ -161,6 +161,7 @@ function openDrawer(m) {
   const last = cfg().models.at(-1), used = cfg().models.map((x) => x.color);
   D.onmodels = (ms) => { if (editing) return; const n = ms.length; $("d-one").hidden = n > 1; $("d-several").hidden = n < 2; $("d-save").textContent = n > 1 ? `Add ${n} models` : "Save model"; if (n === 1 && !named) $("d-name").value = niceName(ms[0]); };
   $("d-one").hidden = false; $("d-several").hidden = true; $("d-save").textContent = "Save model"; $("d-name").value = ""; named = !!m;
+  $("d-engine").value = (m && m.engine) || ""; D.onengine = drawEngine;
   D.load(m || { ...(last || { provider: "server", base_url: DEFAULT_URL.server }), model: "", many: true });
   $("d-name").value = m ? m.name : $("d-name").value; color = m ? m.color : COLORS.find((c) => !used.includes(c)) || COLORS[0];
   $("d-max").value = (m && m.max_tokens) || ""; $("d-think").value = (m && m.thinking_budget) || ""; $("d-copies").value = m ? m.copies : 1;
@@ -168,6 +169,13 @@ function openDrawer(m) {
   D.onmodel = (name) => { if (!named && name) $("d-name").value = niceName(name); };
   drawColors(); document.body.classList.add("open"); $("d-x").focus();
 }
+function drawEngine() {
+  const e = $("d-engine"), now = e.value, seen = D.engine || (editing && editing.engine_found) || "", eng = now || seen;
+  $("d-engine-f").hidden = D.provider !== "server";
+  e.replaceChildren(new Option(seen ? `Detected: ${ENGINES[seen]}` : "Detect automatically", ""), ...Object.entries(ENGINES).map(([v, n]) => new Option(n, v)), new Option("Something else", "other")); e.value = now;
+  $("d-engine-note").textContent = eng === "omlx" ? "" : eng ? `Races work as normal. Turning thinking off is in beta on ${ENGINES[eng] || "this server"}.` : "The program that runs your models. Each one turns thinking off its own way.";
+}
+$("d-engine").onchange = drawEngine;
 function closeDrawer() { document.body.classList.remove("open"); if (before && before.isConnected) before.focus(); }
 function drawColors() {
   $("d-colors").replaceChildren(...[...new Set([...COLORS, color])].map((c, i) => {
@@ -177,8 +185,8 @@ function drawColors() {
 $("add-model").onclick = () => openDrawer(); $("d-x").onclick = $("d-cancel").onclick = $("scrim").onclick = closeDrawer;
 $("d-name").oninput = () => { named = true; };
 $("d-save").onclick = attempt(async () => {
-  if (!editing && D.models().length > 1) return addSeveral(D.models(), D.conn(), D.secret());
-  const model = { id: editing ? editing.id : "", ...D.conn(), model: editing ? D.model() : D.models()[0] || "", name: $("d-name").value, color, max_tokens: $("d-max").value, thinking_budget: $("d-think").value, copies: $("d-copies").value, enabled: editing ? editing.enabled : true };
+  if (!editing && D.models().length > 1) return addSeveral(D.models(), { ...D.conn(), engine: $("d-engine").value }, D.secret());
+  const model = { id: editing ? editing.id : "", ...D.conn(), engine: $("d-engine").value, model: editing ? D.model() : D.models()[0] || "", name: $("d-name").value, color, max_tokens: $("d-max").value, thinking_budget: $("d-think").value, copies: $("d-copies").value, enabled: editing ? editing.enabled : true };
   $("d-save").disabled = true;
   try { await api("/api/models/save", { model, ...D.secret() }); } finally { $("d-save").disabled = false; }
   closeDrawer(); await refresh(); toast("Model saved"); checkModels();

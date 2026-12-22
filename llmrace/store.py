@@ -3,6 +3,8 @@ API keys are never written here: see keys.py."""
 import csv, io, json, logging, os, pathlib, re, secrets, shutil, tempfile, threading, time, uuid
 from urllib.parse import urlsplit
 
+from .providers import ENGINES
+
 APP = pathlib.Path(__file__).resolve().parent.parent
 log = logging.getLogger("llmrace")
 
@@ -95,6 +97,7 @@ def clean_model(d):
             "model": text(d, "model", "Model", 200), "color": color.lower(),
             "max_tokens": number(d, "max_tokens", "Answer length limit", 16, 200000, optional=True),
             "thinking_budget": number(d, "thinking_budget", "Thinking budget", 16, 200000, optional=True),
+            "engine": choice({"engine": d.get("engine") or ""}, "engine", "Engine", ("", *ENGINES)) if provider == "server" else "",
             "copies": number(d, "copies", "Copies", 1, MAX_LANES, optional=True) or 1,
             "enabled": d.get("enabled", True) is not False}
 
@@ -248,12 +251,24 @@ class Store:
         with self.lock:
             m, models = clean_model(d), self.settings["models"]
             i = next((i for i, x in enumerate(models) if x["id"] == m["id"]), None)
+            same = next((x for x in models if (x["provider"], x["base_url"]) == (m["provider"], m["base_url"])), {})
+            if "engine_found" in same:
+                m["engine_found"] = same["engine_found"]
             trial = models[:i] + [m] + models[i + 1:] if i is not None else models + [m]
             if sum(x["copies"] for x in trial if x["enabled"]) > MAX_LANES:
                 raise Invalid(f"A race can have up to {MAX_LANES} lanes. Turn another model off first.")
             self.settings["models"] = trial
             self.save()
             return m
+
+    def found_engine(self, url, engine):
+        """Remember what a server turned out to be. A choice made by hand still wins."""
+        with self.lock:
+            stale = [m for m in self.settings["models"] if m["provider"] == "server" and m["base_url"] == url and m.get("engine_found") != engine]
+            for m in stale:
+                m["engine_found"] = engine
+            if stale:
+                self.save()
 
     def drop_model(self, mid):
         with self.lock:

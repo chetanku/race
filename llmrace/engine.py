@@ -106,16 +106,13 @@ def open_chat(client, args, extra, go=lambda: None):
 def run_openai(lane, client, prompt, max_tokens, thinking, r):
     args = {"model": lane["model"], "messages": [{"role": "user", "content": prompt}],
             "max_completion_tokens" if lane["provider"] == "openai" else "max_tokens": max_tokens}
-    extra = {}
-    if lane["provider"] != "openai":
-        if not thinking:
-            extra["enable_thinking"] = False
-        elif lane.get("thinking_budget"):
-            extra["thinking_budget"] = lane["thinking_budget"]
+    extra, note = providers.thinking_args(lane, thinking)
+    if note:
+        r.notes.append(note)
     stream, kept = open_chat(client, args, extra, r.go)
     r.cancel.watch(stream.response)
     if not kept:
-        r.notes.append("this server doesn't take the thinking settings")
+        r.notes.append("this server refused the thinking settings, so they were left out")
 
     usage, model, thoughts, finish = None, lane["model"], 0, None
     for chunk in stream:
@@ -155,6 +152,8 @@ def run_openai(lane, client, prompt, max_tokens, thinking, r):
     if usage:
         r.server |= {"out_tokens": tokens, "thinking_tokens": hidden, "prompt_tokens": usage.prompt_tokens,
                      "cached_tokens": getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", None) or 0}
+    if lane["provider"] == "server" and not thinking and (thoughts or hidden or "".join(r.text[:20]).lstrip().startswith("<think>")):
+        r.notes.append("thinking is off, but this model thought anyway")
     if thoughts:  # we saw the thinking arrive, so count and time all of it
         return r.finish(tokens, True, model, "speed includes the thinking")
     if tokens and hidden:  # thinking we never saw: count and time only the answer
@@ -180,8 +179,6 @@ def run_anthropic(lane, client, prompt, max_tokens, thinking, r):
         raise RuntimeError("Claude declined to answer this question.")
     if msg.stop_reason == "max_tokens":
         r.cut = f"stopped at the {max_tokens:,}-token limit" + (" while still thinking" if not r.text else "")
-    if not thinking:
-        r.notes.append("Claude decides for itself when to think")
     det = getattr(msg.usage, "output_tokens_details", None)
     hidden = getattr(det, "thinking_tokens", None) if det else None
     r.server = {"out_tokens": msg.usage.output_tokens, "thinking_tokens": hidden or 0, "prompt_tokens": msg.usage.input_tokens

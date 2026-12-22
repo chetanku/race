@@ -1,5 +1,5 @@
 """Talking to model servers: one client per request, clear error messages, model lists, and a Stop that works."""
-import re, socket, threading
+import re, socket, threading, urllib.request
 
 import anthropic
 import openai
@@ -82,9 +82,44 @@ def explain(e, url=""):
 NOT_CHAT = re.compile(r"embed|whisper|tts|dall-e|moderation|image|audio|realtime|transcribe|sora|rerank", re.I)
 
 
-def models(provider, url, key, timeout=8.0):
+def look(provider, url, key, timeout=8.0):
+    """(model names, engine). The engine is "" for cloud services and for servers we don't recognise."""
     c = client(provider, url, key, timeout)
     if provider == "anthropic":
-        return [m.id for m in c.models.list(limit=100).data]
-    ids = sorted({m.id for m in c.models.list().data})
-    return [i for i in ids if not NOT_CHAT.search(i)] or ids
+        return [m.id for m in c.models.list(limit=100).data], ""
+    data = c.models.list().data
+    ids = sorted({m.id for m in data})
+    return [i for i in ids if not NOT_CHAT.search(i)] or ids, engine_of(url, data) if provider == "server" else ""
+
+
+# The programs that run local models. Each has its own way to turn thinking off.
+ENGINES = ("omlx", "ollama", "vllm", "lmstudio", "other")
+SIGNED = {"omlx": "omlx", "vllm": "vllm", "organization_owner": "lmstudio"}  # "owned_by" in their model lists
+
+
+def engine_of(url, data):
+    for m in data:
+        if getattr(m, "owned_by", None) in SIGNED:
+            return SIGNED[m.owned_by]
+    try:  # Ollama signs with the model's namespace, but says its name on the front page. No key is sent.
+        with urllib.request.urlopen(re.sub(r"/v1/?$", "", url) + "/", timeout=2) as r:
+            return "ollama" if b"Ollama is running" in r.read(200) else ""
+    except (OSError, ValueError):
+        return ""
+
+
+def thinking_args(lane, on):
+    """(extra request fields, note) for the Thinking switch. Cloud models get nothing: they manage it themselves."""
+    if lane["provider"] != "server":
+        return {}, ""
+    engine, budget = lane.get("engine") or lane.get("engine_found") or "other", lane.get("thinking_budget") if on else None
+    if engine == "vllm":  # some models call it "thinking". Templates ignore the name they don't know.
+        return {"chat_template_kwargs": {"enable_thinking": on, "thinking": on}, **({"thinking_token_budget": budget} if budget else {})}, ""
+    if engine in ("ollama", "lmstudio"):
+        return {} if on else {"reasoning_effort": "none"}, "this server has no thinking budget" if budget else ""
+    extra = {"thinking_budget": budget} if budget else {}
+    if not on:
+        extra["enable_thinking"] = False
+        if engine == "other":
+            extra["chat_template_kwargs"] = {"enable_thinking": False}
+    return extra, ""

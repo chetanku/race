@@ -41,6 +41,7 @@
       </div>
       <textarea id="question" aria-label="Question" placeholder="Type a question, or choose a prompt above."></textarea>
       <div class="note" id="attached" hidden></div>
+      <div class="note" id="think-note" hidden></div>
     </section>
     <section class="lanes" id="lanes"></section>
     <section class="board" id="board" hidden><h3>Scoreboard</h3><div id="lines"></div></section>
@@ -130,7 +131,7 @@
       <div class="card">
         <div class="field"><label class="lab" for="g-title">Title</label><input type="text" id="g-title" maxlength="80"></div>
         <div class="field"><div class="lab">Run mode<small>One at a time is best when models share a Mac.</small></div><div class="seg" id="g-mode"><button data-v="together">All together</button><button data-v="one-by-one">One at a time</button></div></div>
-        <div class="field"><div class="lab">Thinking<small>Let thinking models think before answering. Claude and OpenAI models decide this themselves.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
+        <div class="field"><div class="lab">Thinking<small>For your local models. Works with oMLX, and in beta with Ollama, vLLM and LM Studio. Cloud models handle thinking themselves.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
         <div class="field"><label class="lab" for="g-max">Answer length limit</label><div class="inline"><input type="number" id="g-max" class="num" min="16" max="200000"><span class="note">tokens, thinking included</span></div></div>
       </div>
       <h3 class="cap">Look</h3>
@@ -155,6 +156,7 @@
   <header><h3 id="d-title">Add model</h3><button class="x" id="d-x" aria-label="Close">×</button></header>
   <div class="body">
     <div id="d-conn"></div>
+    <div class="f" id="d-engine-f"><label for="d-engine">Engine</label><select id="d-engine"></select><div class="note" id="d-engine-note"></div></div>
     <p class="note" id="d-several" hidden>Names and colours are filled in for you. Press Edit on a model to change them.</p>
     <div id="d-one">
     <div class="f"><label for="d-name">Name in the race</label><input type="text" id="d-name" maxlength="60"></div>

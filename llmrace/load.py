@@ -15,7 +15,7 @@ def one(lane, client, n, max_tokens, cancel, tag):
     args = {"model": lane["model"], "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": f"({tag}-{n}) Write one short paragraph about {TOPICS[n % len(TOPICS)]}."}]}
     t, first, last, usage, chunks = {}, None, None, None, 0
-    stream, _ = open_chat(client, args, {"enable_thinking": False}, lambda: t.update(start=time.perf_counter()))
+    stream, _ = open_chat(client, args, providers.thinking_args(lane, False)[0], lambda: t.update(start=time.perf_counter()))
     t0 = t["start"]
     cancel.watch(stream.response)
     for ch in stream:

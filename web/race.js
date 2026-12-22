@@ -90,7 +90,8 @@ function judgeClash(box, model, link) {
 }
 const colorOf = (id) => (lanes.find((L) => L.info.lane === id) || { info: {} }).info.color || "";
 
-const thinkSwitch = (provider) => provider !== "anthropic" && provider !== "openai";
+const isLocal = (provider) => provider === "server";
+const ENGINES = { omlx: "oMLX", ollama: "Ollama", vllm: "vLLM", lmstudio: "LM Studio" };
 function drawRacePage() {
   $("first").hidden = S.lanes.length > 0; $("track").hidden = !S.lanes.length;
   if (S.model_count && !S.lanes.length) {
@@ -100,11 +101,14 @@ function drawRacePage() {
   }
   if (!S.admin) { $("first-go").hidden = true; if (!S.lanes.length) $("first").querySelector(".sub").textContent = "Do this on the Mac that runs Race."; }
   $("title").textContent = S.title;
-  // Claude and OpenAI decide for themselves how much to think, so the switch says when it leaves them out.
-  const fixed = [["anthropic", "Claude"], ["openai", "OpenAI"]].filter(([p]) => S.lanes.some((l) => l.provider === p)).map((x) => x[1]);
-  const useful = S.lanes.some((l) => thinkSwitch(l.provider)), sw = S.admin && useful;
+  // Thinking is only ours to switch on local models. Cloud models handle it themselves, so without a local one nothing is shown.
+  const local = S.lanes.filter((l) => isLocal(l.provider)), beta = [...new Set(local.filter((l) => l.engine !== "omlx").map((l) => ENGINES[l.engine] || "this server"))];
+  const sw = S.admin && local.length > 0;
   $("mode").textContent = S.lanes.length < 2 ? "" : S.mode === "one-by-one" ? "One at a time" : "All together";
-  $("think-label").textContent = !useful ? `${fixed.join(" and ")} ${fixed.length > 1 ? "decide" : "decides"} when to think` : "Thinking" + (sw ? "" : S.thinking ? " on" : " off") + (fixed.length ? ` (not ${fixed.join(" or ")})` : "");
+  $("think-row").hidden = !local.length; $("think-label").textContent = "Thinking" + (sw ? "" : S.thinking ? " on" : " off");
+  $("think-note").textContent = [local.length && local.length < S.lanes.length ? "Thinking only applies to your local models." : "",
+    beta.length ? `Thinking is in beta on ${beta.join(" and ")}. We're still developing it, so a model may ignore the switch.` : ""].filter(Boolean).join(" ");
+  $("think-note").hidden = !$("think-note").textContent;
   $("think").hidden = !sw; $("think").setAttribute("aria-checked", String(!!S.thinking));
   const sel = $("preset"), keep = sel.value;
   sel.replaceChildren(new Option("Choose a prompt…", ""), ...S.prompts.map((p) => new Option(p.name, p.id)));
@@ -140,7 +144,7 @@ function buildLane(info) {
   }
   const mid = el("div", "mid"); L.status = el("div", "state"); mid.append(L.status);
   L.eng = el("div", "eng"); L.check = el("div", "check"); L.answer = el("div", "answer"); L.note = el("div", "note foot");
-  card.append(head, el("div", "detail", [maker(info.model, info.provider), info.model].filter((x) => x !== "Other models").join(" · ")), metrics, L.eng, mid, L.check, L.answer, L.note);
+  card.append(head, el("div", "detail", [maker(info.model, info.provider), info.model, ENGINES[info.engine]].filter((x) => x).filter((x) => x !== "Other models").join(" · ")), metrics, L.eng, mid, L.check, L.answer, L.note);
   reset(L); return L;
 }
 function setState(L, text, live) { L.status.textContent = text; L.status.className = "state" + (live ? " live" : ""); }

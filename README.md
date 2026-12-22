@@ -52,11 +52,27 @@ The scoreboard compares like with like. If only one model has its own server tim
 A few more things that matter when you compare:
 
 - Speed includes thinking when the thinking is visible. OpenAI hides it, so there only the answer is counted.
-- Thinking is on by default. The switch on the Race page turns it off, which is usually faster. It has no effect on Claude and OpenAI models, which decide for themselves when to think.
+- Thinking is on by default. See [Thinking](#thinking) for how to turn it off.
 - The moving speed during a race is an estimate. The final number replaces it.
 - Very short answers show no speed, because there is too little to measure.
 - The first race after starting a server can be slow while it loads the model. Run it twice and use the second.
 - Asking the same question again can be faster, because the server remembers it. The card shows how many tokens came from cache.
+
+### Thinking
+
+The switch on the Race page turns thinking on or off for your local models. Off is usually faster. Cloud models such as Claude and GPT handle thinking themselves, so Race sends them no thinking setting, and the switch is hidden when only cloud models are racing.
+
+Each engine turns thinking off in its own way. Race detects the engine when it connects, and you can correct it under Engine when you edit a model.
+
+| Engine | What Race sends when thinking is off | Status |
+|---|---|---|
+| oMLX | `enable_thinking: false` | Works, tested on a real server |
+| Ollama | `reasoning_effort: "none"` | Beta |
+| vLLM | `chat_template_kwargs` with `enable_thinking: false` and `thinking: false` | Beta |
+| LM Studio | `reasoning_effort: "none"` | Beta |
+| Something else | `enable_thinking: false`, on its own and in `chat_template_kwargs` | Beta |
+
+Beta means it follows the engine's documentation where there is one, but hasn't been tested on a real server yet. We're still developing it. Some models can't turn thinking off at all. If a model thinks anyway, its card says so.
 
 **Load test** sends the same model 1, 2, 4 or more questions at once, to show how it copes when several people use it.
 

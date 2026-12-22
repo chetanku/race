@@ -60,7 +60,7 @@ function drawRun(d) {
   out.push(part("Timings", table(["", ...all.map((L) => nameTag(L, "th"))], [
     [el("td", "fk", "Model"), ...all.map((L) => el("td", "", L.info.model))],
     [el("td", "fk", "Made by"), ...all.map((L) => el("td", "", maker(L.info.model, L.info.provider)))],
-    [el("td", "fk", "Ran on"), ...all.map((L) => el("td", "", RUNS_ON[L.info.provider] || L.info.provider))],
+    [el("td", "fk", "Ran on"), ...all.map((L) => el("td", "", ENGINES[L.raw.engine] ? `Own server, ${ENGINES[L.raw.engine]}` : RUNS_ON[L.info.provider] || L.info.provider))],
     [el("td", "fk", "Result"), ...all.map((L) => el("td", "", STATUS[L.raw.status] || L.raw.status))],
     ...(any((r) => r.server_ttft_s) ? [row("First token, from the server", (r) => secs(r.server_ttft_s))] : []),
     row("First token, our stopwatch", (r) => secs(r.first_token_s)), row("Answer started", (r) => (r.empty ? "–" : secs(r.first_word_s))), row("Total", (r) => secs(r.total_s)),
@@ -82,7 +82,7 @@ function drawRun(d) {
     if (L.checked && L.checked.ran) s.append(el("div", "vsub", "What the script printed"), el("pre", "printed", (L.checked.stdout || "").trim() || L.checked.error || "(nothing)"));
     out.push(s);
   }
-  out.push(part("Settings for this run", facts([["Run mode", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => thinkSwitch(L.info.provider)) ? "Decided by the models" : (d.thinking ? "On" : "Off") + (all.every((L) => thinkSwitch(L.info.provider)) ? "" : " (Claude and OpenAI models decide themselves)")], ["Answer length limit", num(d.max_tokens) + " tokens"],
+  out.push(part("Settings for this run", facts([["Run mode", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => isLocal(L.info.provider)) ? "" : (d.thinking ? "On" : "Off") + (all.every((L) => isLocal(L.info.provider)) ? "" : ", local models only")], ["Answer length limit", num(d.max_tokens) + " tokens"],
     ...all.filter((L) => L.raw.max_tokens).map((L) => [`${L.info.name}: answer length limit`, num(L.raw.max_tokens) + " tokens"]), ...all.filter((L) => L.raw.thinking_budget).map((L) => [`${L.info.name}: thinking budget`, num(L.raw.thinking_budget) + " tokens"]),
     ["Judge", d.verdict ? d.verdict.judge_model : "Not used"], ["Run ID", d.run]])));
   out.push(part("How this was measured", el("p", "", "Our stopwatch runs on the computer that ran Race. It starts when the question is sent and includes the network. Speed is counted from the first token to the last. Numbers marked \"from the server\" were measured by the model server itself and leave the network out."),

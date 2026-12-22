@@ -21,6 +21,10 @@ MAX_BODY = 3_000_000
 KEEP_RACES = 20
 
 
+def lane_engine(lane):
+    return lane.get("engine") or lane.get("engine_found") or ""
+
+
 class App:
     """Shared state behind all requests."""
 
@@ -77,9 +81,18 @@ class App:
             self.sessions.add(token)
         return token
 
+    def lanes(self):
+        """The lanes that are on. Asks any server we haven't identified yet what it is, before a clock starts."""
+        for url in {L["base_url"] for L in self.store.lanes() if L["provider"] == "server" and not L.get("engine") and "engine_found" not in L}:
+            try:
+                self.store.found_engine(url, providers.look("server", url, keys.get("server", url), timeout=4.0)[1])
+            except Exception as e:
+                log.info("Couldn't tell what runs at %s: %s", url, type(e).__name__)
+        return self.store.lanes()
+
     # races
     def new_race(self, d):
-        lanes = self.store.lanes()
+        lanes = self.lanes()
         if not lanes:
             raise Invalid("No models are turned on. Add one in Settings.")
         question = d.get("text")
@@ -120,7 +133,7 @@ class App:
                     slug = re.sub(r"[^a-z0-9]+", "-", L["name"].lower()).strip("-")[:40] or "lane"
                     write_atomic(r["folder"] / f"answer-{n}-{slug}.md", o["answer"] + "\n")
                 lanes.append({"lane": L["lane"], "name": L["name"], "model": L["model"], "provider": L["provider"], "color": L["color"],
-                              "max_tokens": L.get("max_tokens"), "thinking_budget": L.get("thinking_budget"),
+                              "max_tokens": L.get("max_tokens"), "thinking_budget": L.get("thinking_budget"), "engine": lane_engine(L),
                               "status": o.get("status", "not run"), "result": o.get("result"), "check": o.get("check"),
                               "error": o.get("error"), "answer": o.get("answer")})
             body = {k: r[k] for k in ("id", "at", "prompt_name", "prompt", "mode", "thinking", "max_tokens", "verdict")} | {"version": __version__,
@@ -307,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
         g, j = s.settings["general"], s.settings["judge"]
         out = {"version": __version__, "admin": local, "title": g["title"], "theme": g["theme"], "mode": g["mode"],
                "thinking": g["thinking"],
-               "lanes": [{k: L[k] for k in ("lane", "id", "name", "model", "color", "provider")} for L in s.lanes()],
+               "lanes": [{k: L[k] for k in ("lane", "id", "name", "model", "color", "provider")} | {"engine": lane_engine(L)} for L in s.lanes()],
                "model_count": len(s.settings["models"]),
                "prompts": [{"id": p["id"], "name": p["name"], "text": p["text"], "file": (p["attachment"] or {}).get("name"),
                             "check": bool(p["check"])} for p in s.prompts],
@@ -330,14 +343,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def status(self):
         """Is each model reachable right now, and what else is there? One question per server, all at the same time."""
-        models, conns = self.app.store.settings["models"], self.connections()
+        models, conns, engines = self.app.store.settings["models"], self.connections(), {}
 
         def probe(c):
             key = keys.get(*c)
             if not key and c[0] in ("openai", "anthropic"):
                 return "key", None
             try:
-                return "ok", providers.models(*c, key, timeout=6.0)
+                names, eng = providers.look(*c, key, timeout=6.0)
+                if c[0] == "server":
+                    self.app.store.found_engine(c[1], eng)
+                engines[c] = eng
+                return "ok", names
             except Exception as e:
                 kind = "key" if getattr(e, "status_code", 0) in (401, 403) else "down"
                 return kind, providers.explain(e, c[1])
@@ -350,7 +367,7 @@ class Handler(BaseHTTPRequestHandler):
             if kind == "ok" and info and m["model"] not in info and m["provider"] in ("server", "other"):
                 kind, info = "missing", "This server doesn't list that model any more."
             out[m["id"]] = {"status": kind, "detail": info if isinstance(info, str) else ""}
-        found = [{"provider": p, "base_url": u, "models": info if kind == "ok" else [],
+        found = [{"provider": p, "base_url": u, "engine": engines.get((p, u), ""), "models": info if kind == "ok" else [],
                   "error": "" if kind == "ok" else info or "It needs an API key."} for (p, u), (kind, info) in res.items()]
         return {"models": out, "found": found}
 
@@ -359,14 +376,16 @@ class Handler(BaseHTTPRequestHandler):
         provider, url = connection(d)
         key = keys.check(d.get("key") or "") or keys.get(provider, url)
         try:
-            found = providers.models(provider, url, key)
+            found, eng = providers.look(provider, url, key)
         except Exception as e:
             log.info("Connection test to %s failed: %s", url, type(e).__name__)
             msg = providers.explain(e, url)
             if getattr(e, "status_code", 0) == 404 and provider in ("server", "other") and not url.endswith("/v1"):
                 msg = "Nothing there. Most servers need /v1 at the end of the address."
             raise Refused(400, msg) from None
-        self.reply(200, {"models": found})
+        if provider == "server":
+            self.app.store.found_engine(url, eng)
+        self.reply(200, {"models": found, "engine": eng})
 
     def save_key(self, d, provider, url):
         if d.get("key"):
@@ -568,7 +587,7 @@ class Handler(BaseHTTPRequestHandler):
         self.stream(work, cancel)
 
     def post_load(self, d):
-        lane = next((L for L in self.app.store.lanes() if L["lane"] == d.get("lane")), None)
+        lane = next((L for L in self.app.lanes() if L["lane"] == d.get("lane")), None)
         if not lane or lane["provider"] not in ("server", "other"):
             raise Invalid("The load test is for your own servers.")
         levels = d.get("levels")
@@ -585,7 +604,7 @@ class Handler(BaseHTTPRequestHandler):
                 return emit({"t": "error", "msg": providers.explain(e, lane["base_url"])})
             stamp = time.strftime("%Y-%m-%d_%H%M%S")
             write_atomic(self.app.store.results / f"{stamp}_load-test.json",
-                         json.dumps({"at": stamp, "lane": lane["name"], "model": lane["model"], "provider": lane["provider"],
+                         json.dumps({"at": stamp, "lane": lane["name"], "model": lane["model"], "provider": lane["provider"], "engine": lane_engine(lane),
                                      "color": lane["color"], "version": __version__, "levels": rows}, indent=2))
             emit({"t": "done", "run": f"{stamp}_load-test"})
 
