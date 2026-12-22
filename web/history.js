@@ -1,6 +1,6 @@
 "use strict";
 // The History page, and the report. Both are drawn by the same code, so they always say the same thing.
-const RAN = { together: "All together", "one-by-one": "One at a time" }, RUNS_ON = { server: "Own server", openai: "OpenAI", anthropic: "Anthropic", other: "Other service" };
+const RAN = { together: "In parallel", "one-by-one": "One by one" }, RUNS_ON = { server: "Own server", openai: "OpenAI", anthropic: "Anthropic", other: "Other service" };
 const STATUS = { done: "Done", "cut off": "Cut off", "no answer": "No answer", stopped: "Stopped", error: "Error", "not run": "Not run", running: "Didn't finish" };
 let runs = [], shownRun = "";
 
@@ -82,7 +82,7 @@ function drawRun(d) {
     if (L.checked && L.checked.ran) s.append(el("div", "vsub", "What the script printed"), el("pre", "printed", (L.checked.stdout || "").trim() || L.checked.error || "(nothing)"));
     out.push(s);
   }
-  out.push(part("Settings for this run", facts([["Run mode", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => isLocal(L.info.provider)) ? "" : (d.thinking ? "On" : "Off") + (all.every((L) => isLocal(L.info.provider)) ? "" : ", local models only")], ["Answer length limit", num(d.max_tokens) + " tokens"],
+  out.push(part("Settings for this run", facts([["Models answered", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => isLocal(L.info.provider)) ? "" : (d.thinking ? "On" : "Off") + (all.every((L) => isLocal(L.info.provider)) ? "" : ", local models only")], ["Answer length limit", num(d.max_tokens) + " tokens"],
     ...all.filter((L) => L.raw.max_tokens).map((L) => [`${L.info.name}: answer length limit`, num(L.raw.max_tokens) + " tokens"]), ...all.filter((L) => L.raw.thinking_budget).map((L) => [`${L.info.name}: thinking budget`, num(L.raw.thinking_budget) + " tokens"]),
     ["Judge", d.verdict ? d.verdict.judge_model : "Not used"], ["Run ID", d.run]])));
   out.push(part("How this was measured", el("p", "", "Our stopwatch runs on the computer that ran Race. It starts when the question is sent and includes the network. Speed is counted from the first token to the last. Numbers marked \"from the server\" were measured by the model server itself and leave the network out."),

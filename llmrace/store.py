@@ -105,7 +105,7 @@ def clean_model(d):
 def clean_general(d, old):
     out = dict(old)
     out["title"] = text(d, "title", "Title", 80)
-    out["mode"] = choice(d, "mode", "Run mode", ("together", "one-by-one"))
+    out["mode"] = choice(d, "mode", "Models answer", ("together", "one-by-one"))
     out["thinking"] = bool(d.get("thinking"))
     out["max_tokens"] = number(d, "max_tokens", "Answer length limit", 16, 200000)
     out["theme"] = choice(d, "theme", "Theme", THEMES)

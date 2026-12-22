@@ -105,8 +105,8 @@ function drawRacePage() {
   const local = S.lanes.filter((l) => isLocal(l.provider)), beta = [...new Set(local.filter((l) => l.engine && l.engine !== "omlx").map((l) => ENGINES[l.engine] || "this server"))];
   const sw = S.admin && local.length > 0;
   const several = S.lanes.length > 1;
-  $("mode").hidden = !S.admin || !several; [...$("mode").children].forEach((b) => { b.classList.toggle("on", b.dataset.v === S.mode); b.setAttribute("aria-pressed", String(b.dataset.v === S.mode)); });
-  $("mode-text").textContent = S.admin || !several ? "" : S.mode === "one-by-one" ? "One at a time" : "All together"; $("mode-text").hidden = !$("mode-text").textContent;
+  $("mode-row").hidden = !S.admin || !several; [...$("mode").children].forEach((b) => { b.classList.toggle("on", b.dataset.v === S.mode); b.setAttribute("aria-pressed", String(b.dataset.v === S.mode)); });
+  $("mode-text").textContent = S.admin || !several ? "" : S.mode === "one-by-one" ? "Models answer one by one" : "Models answer in parallel"; $("mode-text").hidden = !$("mode-text").textContent;
   $("think-row").hidden = !local.length; const mixed = local.length && local.length < S.lanes.length;
   const only = mixed ? `, only for the open-weight model${local.length > 1 ? "s" : ""} on ${[...new Set(local.map((l) => ENGINES[l.engine] || "your server"))].join(" and ")}` : "";
   $("think-label").textContent = "Thinking" + (sw ? "" : S.thinking ? " on" : " off") + only;

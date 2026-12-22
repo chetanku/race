@@ -32,7 +32,7 @@ Everything is on the Settings page. There are no config files to edit.
 2. **Prompts.** Five are ready. You can change them, add your own, and attach a text or CSV file.
 3. **Judge.** Optional. Any model you can connect to can be the judge, using the same saved keys. Pick one that isn't in the race, or it scores its own answer. The page warns you if they match. You can change what it scores and rewrite its instructions.
 
-If two models run on the same Mac, choose "One at a time" on the Race page. Otherwise they slow each other down and the times mean little.
+If two models run on the same Mac, choose "One by one" on the Race page. Otherwise they slow each other down and the times mean little.
 
 ## Read the results
 
