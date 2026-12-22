@@ -101,8 +101,8 @@ def engine_of(url, data):
     for m in data:
         if getattr(m, "owned_by", None) in SIGNED:
             return SIGNED[m.owned_by]
-    try:  # Ollama signs with the model's namespace, but says its name on the front page. No key is sent.
-        with urllib.request.urlopen(re.sub(r"/v1/?$", "", url) + "/", timeout=2) as r:
+    try:  # Ollama signs with the model's namespace, but says its name on the front page. No key is sent. The address was checked to be http(s).
+        with urllib.request.urlopen(re.sub(r"/v1/?$", "", url) + "/", timeout=2) as r:  # nosec B310
             return "ollama" if b"Ollama is running" in r.read(200) else ""
     except (OSError, ValueError):
         return ""

@@ -134,6 +134,12 @@ The log is `~/llm-race/logs/llm-race.log`. Keys are blanked out in it.
 - Claude Opus 5.6 needs an Anthropic organisation with 30-day data retention. If yours keeps no data, pick another Claude model.
 - A judge is one AI's opinion. Try a second judge if the result matters.
 
+## Security
+
+Race is made for one person on their own Mac. The [threat model](docs/threat-model.md) says what it protects and what it doesn't. To report a problem, see [SECURITY.md](SECURITY.md).
+
+You don't need `requirements.txt` to run Race. It lists the locked packages for vulnerability scanners.
+
 ## Tests
 
 ```bash

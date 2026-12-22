@@ -43,7 +43,8 @@ class App:
         """Runs until stopped. Changing who can open the page swaps the listener without a restart."""
         threading.Thread(target=self.lanes, daemon=True).start()  # find out what each server runs
         while not self.quit:
-            host = "0.0.0.0" if self.general()["access"] == "devices" else "127.0.0.1"
+            # Other devices can connect only if the person turns that on.
+            host = "0.0.0.0" if self.general()["access"] == "devices" else "127.0.0.1"  # nosec B104
             self.rebind = False
             with Server((host, self.port), Handler) as srv:
                 srv.app = self
