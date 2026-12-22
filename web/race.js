@@ -90,6 +90,7 @@ function judgeClash(box, model, link) {
 }
 const colorOf = (id) => (lanes.find((L) => L.info.lane === id) || { info: {} }).info.color || "";
 
+const thinkSwitch = (provider) => provider !== "anthropic" && provider !== "openai";
 function drawRacePage() {
   $("first").hidden = S.lanes.length > 0; $("track").hidden = !S.lanes.length;
   if (S.model_count && !S.lanes.length) {
@@ -99,7 +100,12 @@ function drawRacePage() {
   }
   if (!S.admin) { $("first-go").hidden = true; if (!S.lanes.length) $("first").querySelector(".sub").textContent = "Do this on the Mac that runs Race."; }
   $("title").textContent = S.title;
-  $("mode").textContent = `${S.mode === "one-by-one" ? "One at a time" : "All together"} · Thinking ${S.thinking ? "on" : "off"}`;
+  // Claude and OpenAI decide for themselves how much to think, so the switch says when it leaves them out.
+  const fixed = [["anthropic", "Claude"], ["openai", "OpenAI"]].filter(([p]) => S.lanes.some((l) => l.provider === p)).map((x) => x[1]);
+  const useful = S.lanes.some((l) => thinkSwitch(l.provider)), sw = S.admin && useful;
+  $("mode").textContent = S.lanes.length < 2 ? "" : S.mode === "one-by-one" ? "One at a time" : "All together";
+  $("think-label").textContent = !useful ? `${fixed.join(" and ")} ${fixed.length > 1 ? "decide" : "decides"} when to think` : "Thinking" + (sw ? "" : S.thinking ? " on" : " off") + (fixed.length ? ` (not ${fixed.join(" or ")})` : "");
+  $("think").hidden = !sw; $("think").setAttribute("aria-checked", String(!!S.thinking));
   const sel = $("preset"), keep = sel.value;
   sel.replaceChildren(new Option("Choose a prompt…", ""), ...S.prompts.map((p) => new Option(p.name, p.id)));
   sel.value = S.prompts.some((p) => p.id === keep) ? keep : "";
@@ -123,7 +129,7 @@ function showAttached() {
 function buttons() {
   $("go").textContent = running ? (stopping ? "Stopping…" : "Stop") : "Start race"; $("go").disabled = stopping;
   $("reportbtn").hidden = !S.admin || !raceRun || running || !lanes.some((L) => L.result || L.state === "error"); $("reportbtn").disabled = judging;
-  $("judgebtn").disabled = !canJudge(); $("loadbtn").disabled = running; $("preset").disabled = running;
+  $("judgebtn").disabled = !canJudge(); $("loadbtn").disabled = $("preset").disabled = $("think").disabled = running;
 }
 function buildLane(info) {
   const card = el("article", "lane"); card.style.setProperty("--c", info.color);

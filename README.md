@@ -28,7 +28,7 @@ Press Control-C in Terminal to stop it. If port 8765 is taken, add `--port 8770`
 
 Everything is on the Settings page. There are no config files to edit.
 
-1. **Models.** Choose where the model runs, type the server address (most end in `/v1`) or paste a key, press Test connection, and tick the models you want. A race can have up to 8 lanes at once. Models are grouped by who makes them. You enter each key once: the judge and the models share it, so everything that key can reach is listed here, ready to add.
+1. **Models.** Choose where the model runs, type the server address (most end in `/v1`) or paste a key, press Test connection, and tick the models you want. You can run one model on its own or race up to 8 at once. Models are grouped by who makes them. You enter each key once: the judge and the models share it, so everything that key can reach is listed here, ready to add.
 2. **Prompts.** Five are ready. You can change them, add your own, and attach a text or CSV file.
 3. **Judge.** Optional. Any model you can connect to can be the judge, using the same saved keys. Pick one that isn't in the race, or it scores its own answer. The page warns you if they match. You can change what it scores and rewrite its instructions.
 
@@ -52,6 +52,7 @@ The scoreboard compares like with like. If only one model has its own server tim
 A few more things that matter when you compare:
 
 - Speed includes thinking when the thinking is visible. OpenAI hides it, so there only the answer is counted.
+- Thinking is on by default. The switch on the Race page turns it off, which is usually faster. It has no effect on Claude and OpenAI models, which decide for themselves when to think.
 - The moving speed during a race is an estimate. The final number replaces it.
 - Very short answers show no speed, because there is too little to measure.
 - The first race after starting a server can be slow while it loads the model. Run it twice and use the second.

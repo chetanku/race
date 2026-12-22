@@ -37,6 +37,7 @@
         <button class="btn" id="loadbtn">Load test</button>
         <button class="btn" id="reportbtn" hidden>Download report</button>
         <span class="note" id="mode"></span>
+        <span class="think-sw" id="think-row"><span class="note" id="think-label"></span><button class="tg" role="switch" id="think" aria-labelledby="think-label"></button></span>
       </div>
       <textarea id="question" aria-label="Question" placeholder="Type a question, or choose a prompt above."></textarea>
       <div class="note" id="attached" hidden></div>
@@ -129,7 +130,7 @@
       <div class="card">
         <div class="field"><label class="lab" for="g-title">Title</label><input type="text" id="g-title" maxlength="80"></div>
         <div class="field"><div class="lab">Run mode<small>One at a time is best when models share a Mac.</small></div><div class="seg" id="g-mode"><button data-v="together">All together</button><button data-v="one-by-one">One at a time</button></div></div>
-        <div class="field"><div class="lab">Thinking<small>Let thinking models on your servers think before answering.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
+        <div class="field"><div class="lab">Thinking<small>Let thinking models think before answering. Claude and OpenAI models decide this themselves.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
         <div class="field"><label class="lab" for="g-max">Answer length limit</label><div class="inline"><input type="number" id="g-max" class="num" min="16" max="200000"><span class="note">tokens, thinking included</span></div></div>
       </div>
       <h3 class="cap">Look</h3>

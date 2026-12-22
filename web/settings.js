@@ -298,7 +298,7 @@ const saveGeneral = attempt(async (change) => {
   await refresh(); toast("Saved");
 });
 $("g-title").onchange = () => saveGeneral({ title: $("g-title").value }); $("g-max").onchange = () => saveGeneral({ max_tokens: $("g-max").value });
-$("g-think").onclick = () => saveGeneral({ thinking: !cfg().general.thinking });
+$("g-think").onclick = $("think").onclick = () => saveGeneral({ thinking: !cfg().general.thinking });
 $("g-newcode").onclick = attempt(async () => { await api("/api/access/new-code", {}); await refresh(); toast("New code. Your devices have to enter it again."); });
 $("g-open").onclick = attempt(() => api("/api/results/open", {}));
 

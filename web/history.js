@@ -82,7 +82,7 @@ function drawRun(d) {
     if (L.checked && L.checked.ran) s.append(el("div", "vsub", "What the script printed"), el("pre", "printed", (L.checked.stdout || "").trim() || L.checked.error || "(nothing)"));
     out.push(s);
   }
-  out.push(part("Settings for this run", facts([["Run mode", RAN[d.mode] || d.mode], ["Thinking", d.thinking ? "On for your own servers" : "Off for your own servers"], ["Answer length limit", num(d.max_tokens) + " tokens"],
+  out.push(part("Settings for this run", facts([["Run mode", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => thinkSwitch(L.info.provider)) ? "Decided by the models" : (d.thinking ? "On" : "Off") + (all.every((L) => thinkSwitch(L.info.provider)) ? "" : " (Claude and OpenAI models decide themselves)")], ["Answer length limit", num(d.max_tokens) + " tokens"],
     ...all.filter((L) => L.raw.max_tokens).map((L) => [`${L.info.name}: answer length limit`, num(L.raw.max_tokens) + " tokens"]), ...all.filter((L) => L.raw.thinking_budget).map((L) => [`${L.info.name}: thinking budget`, num(L.raw.thinking_budget) + " tokens"]),
     ["Judge", d.verdict ? d.verdict.judge_model : "Not used"], ["Run ID", d.run]])));
   out.push(part("How this was measured", el("p", "", "Our stopwatch runs on the computer that ran Race. It starts when the question is sent and includes the network. Speed is counted from the first token to the last. Numbers marked \"from the server\" were measured by the model server itself and leave the network out."),

@@ -181,7 +181,7 @@ def run_anthropic(lane, client, prompt, max_tokens, thinking, r):
     if msg.stop_reason == "max_tokens":
         r.cut = f"stopped at the {max_tokens:,}-token limit" + (" while still thinking" if not r.text else "")
     if not thinking:
-        r.notes.append("the Thinking switch only applies to your own servers")
+        r.notes.append("Claude decides for itself when to think")
     det = getattr(msg.usage, "output_tokens_details", None)
     hidden = getattr(det, "thinking_tokens", None) if det else None
     r.server = {"out_tokens": msg.usage.output_tokens, "thinking_tokens": hidden or 0, "prompt_tokens": msg.usage.input_tokens
