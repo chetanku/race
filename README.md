@@ -4,7 +4,7 @@ Is a model running on your own computer good enough, or do you still need Claude
 
 Pick up to 8 models, local or cloud, and ask them all the same thing. Their answers appear side by side as they're written, so you can see which model is faster and read which answer is better.
 
-Race runs on Mac, Windows and Linux, and doesn't need an account. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
+Race runs on a Mac, with Windows and Linux in [beta](#windows-and-linux-beta). It doesn't need an account. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
 
 ## Features
 
@@ -53,19 +53,19 @@ Race runs on Mac, Windows and Linux, and doesn't need an account. I made it to c
 
 ## Start it
 
-You need a Mac, a Windows PC or a Linux computer.
+You need a Mac, or a Windows or Linux computer to try the beta.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). Race uses it to run.
 2. Open the [latest release](https://github.com/chetanku/race/releases/latest). Under Assets, download "Source code (zip)" and double-click it to unzip it.
 3. Start Race.
 
-**Mac or Linux:** open Terminal, type `cd ` with a space after it, drag the unzipped folder into the window and press Return. Then run:
+**Mac, or Linux (beta):** open Terminal, type `cd ` with a space after it, drag the unzipped folder into the window and press Return. Then run:
 
 ```bash
 ./start.sh
 ```
 
-**Windows:** open the unzipped folder and double-click `start.bat`. Windows may ask if you trust it, because it came from the internet.
+**Windows (beta):** open the unzipped folder and double-click `start.bat`. Windows may ask if you trust it, because it came from the internet.
 
 If you use Git, you can do this instead of step 2:
 
@@ -85,7 +85,9 @@ On Windows, open a terminal in the folder and run `.\start.bat --demo`.
 
 Press Control-C in that window to stop Race. If port 8765 is taken, add `--port 8770`.
 
-### Which models can you run?
+### Windows and Linux (beta)
+
+Race was built and used on a Mac. On Windows and Linux it passes the automatic tests, but nobody has used it there with real models yet. If something breaks, [open an issue](https://github.com/chetanku/race/issues).
 
 oMLX only runs on Macs with Apple silicon. On Windows or Linux, use Ollama, LM Studio or vLLM for models on your own computer. Race can also connect to a model server on another computer, so a Windows PC can race models that run in oMLX on your Mac.
 
@@ -184,7 +186,7 @@ The log is `~/llm-race/logs/llm-race.log`. Keys are blanked out in it.
 ## Good to know
 
 - Auto-check needs a Mac.
-- Race was built on a Mac. On Windows and Linux it passes the automatic tests, but it's new there. If something breaks, [open an issue](https://github.com/chetanku/race/issues).
+- Windows and Linux are in [beta](#windows-and-linux-beta).
 - Race has been tested with real oMLX and Anthropic models. OpenAI and other cloud services haven't been tested with a real key yet.
 - Claude Opus 5.6 needs an Anthropic organisation with 30-day data retention. If yours keeps no data, pick another Claude model.
 - A judge is one AI's opinion. Try a second judge if the result matters.

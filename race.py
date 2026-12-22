@@ -56,6 +56,8 @@ def main():
     app, url = server.App(store, a.port), f"http://127.0.0.1:{a.port}"
     signal.signal(signal.SIGTERM, lambda *_: app.stop())
     print(f"Race {__version__}{' (demo)' if a.demo else ''} is open at {url}")
+    if sys.platform != "darwin":
+        print(f"Race for {'Windows' if os.name == 'nt' else 'Linux'} is in beta. Report problems at https://github.com/chetanku/race/issues")
     print(f"Results and settings: {store.home}")
     print("Press Ctrl+C to stop.")
     logging.getLogger("llmrace").info("Started version %s on port %s", __version__, a.port)
