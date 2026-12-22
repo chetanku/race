@@ -1,8 +1,18 @@
 # Race
 
-Race asks two or more AI models the same question and shows them answering side by side. It times each one, saves the answers, and can ask another AI to pick the better one.
+Is a model running on your own Mac good enough, or do you still need Claude or GPT? Race lets you find out with your own questions.
 
-It works with models on your own Mac or server (oMLX, LM Studio, Ollama, or anything OpenAI-compatible) and with OpenAI, Anthropic and other cloud services.
+Pick up to 8 models, local or cloud, and ask them all the same thing. Their answers appear side by side as they're written, so you can see which model is faster and read which answer is better.
+
+- See how long each model takes to start, how fast it writes and when it finishes.
+- Ask another AI to judge the answers. By default it isn't told which model wrote which.
+- Give the models a coding question and Race can run their Python scripts and check the numbers.
+- Send up to 16 questions at once to see if your server can handle the whole family.
+- Go back to any past race, or save it as a report you can share.
+
+Race runs on your Mac and doesn't need an account. Your questions go only to the models you add, and your API keys stay in the macOS Keychain.
+
+It works with oMLX, LM Studio, Ollama, vLLM, OpenAI, Anthropic and anything else with an OpenAI-compatible address. [Good to know](#good-to-know) says which ones have been tested. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
 
 ## Start it
 
