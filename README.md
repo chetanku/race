@@ -1,0 +1,119 @@
+# Race
+
+Race asks two or more AI models the same question and shows them answering side by side. It times each one, saves the answers, and can ask another AI to pick the better one.
+
+It works with models on your own Mac or server (oMLX, LM Studio, Ollama, or anything OpenAI-compatible) and with OpenAI, Anthropic and other cloud services.
+
+## Start it
+
+You need a Mac and [uv](https://docs.astral.sh/uv/getting-started/installation/). In Terminal, run:
+
+```bash
+git clone https://github.com/chetanku/race.git
+cd race
+./start.sh
+```
+
+The first start downloads a few Python packages. Then your browser opens and the page walks you to Settings.
+
+To look around without any models, run the demo. It uses pretend models and needs no keys:
+
+```bash
+./start.sh --demo
+```
+
+Press Control-C in Terminal to stop it. If port 8765 is taken, add `--port 8770`.
+
+## Set it up
+
+Everything is on the Settings page. There are no config files to edit.
+
+1. **Models.** Choose where the model runs, type the server address (most end in `/v1`) or paste a key, press Test connection, and tick the models you want. A race can have up to 8 lanes at once. Models are grouped by who makes them. You enter each key once: the judge and the models share it, so everything that key can reach is listed here, ready to add.
+2. **Prompts.** Five are ready. You can change them, add your own, and attach a text or CSV file.
+3. **Judge.** Optional. Any model you can connect to can be the judge, using the same saved keys. Pick one that isn't in the race, or it scores its own answer. The page warns you if they match. You can change what it scores and rewrite its instructions.
+
+If two models run on the same Mac, set Run mode to "One at a time" in General. Otherwise they slow each other down and the times mean little.
+
+## Read the results
+
+| On screen | What it means |
+|---|---|
+| First token | How long until the model produced anything, thinking included |
+| Answer started | How long until the first word of the actual answer |
+| Speed | Tokens per second, from the first token to the last |
+| Total | From sending the question to the end of the answer |
+
+If your server measures itself, as oMLX does, First token and Speed show the server's own numbers and say "from the server". oMLX's first token is the time it spent reading your question. It leaves out the network and any wait before it began, so the line under the numbers also shows the time our stopwatch measured.
+
+Everything else is timed with a stopwatch on the computer running Race. That includes the network, which is a real part of the wait for a cloud model. For the cleanest numbers, run Race on the same Mac as your models.
+
+The scoreboard compares like with like. If only one model has its own server time, both are compared by stopwatch.
+
+A few more things that matter when you compare:
+
+- Speed includes thinking when the thinking is visible. OpenAI hides it, so there only the answer is counted.
+- The moving speed during a race is an estimate. The final number replaces it.
+- Very short answers show no speed, because there is too little to measure.
+- The first race after starting a server can be slow while it loads the model. Run it twice and use the second.
+- Asking the same question again can be faster, because the server remembers it. The card shows how many tokens came from cache.
+
+**Load test** sends the same model 1, 2, 4 or more questions at once, to show how it copes when several people use it.
+
+**Auto-check** runs each model's Python script on the attached CSV file and compares the numbers it prints with the right answers you typed in. The script runs in the macOS sandbox. It can't use the network, open your files or start other programs, and it is stopped after 10 seconds.
+
+Shortcuts on the race page: `J` judge, `L` load test, `H` hides the controls for filming, `Esc` closes a window.
+
+## Your keys and data
+
+- Keys are kept in the macOS Keychain, or only in memory if you untick "Remember in Keychain". They are never written to the settings, results or log files.
+- Each key is tied to the address you saved it for and is not sent anywhere else.
+- Questions and answers go only to the models you add. The judge also gets the question and all the answers.
+- Settings, results and logs are in `~/llm-race`. To remove them, delete that folder. To remove a key, open the model in Settings and press "Remove saved key".
+
+## Past runs and reports
+
+Every race and load test is saved on your Mac as soon as it finishes. Nothing is uploaded.
+
+- **History** lists them all. Click one to see the question, every answer with its code, the timings, the code check and the verdict.
+- **Download report** saves one run as a single HTML file. It opens in any browser without Race. To get a PDF, open it and print to PDF.
+- General has CSV and JSON export for all races at once.
+
+A report holds the full question, any attached file and all the answers, so read it before you share it. It leaves out your server address and keys.
+
+The files are in `~/llm-race/results`, one folder per race. To remove a run, delete its folder.
+
+## Use it from your phone
+
+By default only this Mac can open the page. In General, choose "My other devices" to allow others. Each one has to type the access code once. Other devices can start races but can't see History or Settings.
+
+The connection is plain HTTP, so do this only on a network you trust, or put it behind something like Tailscale Serve. Don't put it on the open internet.
+
+## When something goes wrong
+
+| Message | Try this |
+|---|---|
+| Can't reach the server | Check that the model server is running and the address is right |
+| Nothing there | Add `/v1` to the end of the address |
+| Needs key | Open the model in Settings and paste the key again |
+| Answer cut off | Raise the answer length limit in General |
+
+The log is `~/llm-race/logs/llm-race.log`. Keys are blanked out in it.
+
+## Good to know
+
+- The Keychain and the auto-check need macOS.
+- Race has been tested with real oMLX and Anthropic models. OpenAI and other cloud services haven't been tested with a real key yet.
+- Claude Opus 5.6 needs an Anthropic organisation with 30-day data retention. If yours keeps no data, pick another Claude model.
+- A judge is one AI's opinion. Try a second judge if the result matters.
+
+## Tests
+
+```bash
+uv run --script tests/test_app.py
+```
+
+They use pretend models, so they need no keys.
+
+## Licence
+
+[MIT](LICENSE). You can use, change and share it for free.

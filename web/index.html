@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23ff5a1f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Race</div>
+  <nav class="tabs" id="tabs"><a href="#race" data-page="race">Race</a><a href="#history" data-page="history" hidden>History</a><a href="#settings" data-page="settings" hidden>Settings</a></nav>
+  <div class="status" id="status"></div>
+</header>
+
+<!-- RACE -->
+<main id="page-race" hidden>
+  <div class="card welcome" id="first" hidden>
+    <h2>Set up your first race</h2>
+    <p class="sub">Three quick steps in Settings. You can change everything later.</p>
+    <div class="steps">
+      <div><b>1 · Add models</b>your server or a cloud API</div>
+      <div><b>2 · Pick prompts</b>5 ready, or write your own</div>
+      <div><b>3 · Optional judge</b>any AI with a key</div>
+    </div>
+    <a class="btn primary" href="#settings/models" id="first-go">Open Settings</a>
+  </div>
+  <div id="track" hidden>
+    <h1 id="title"></h1>
+    <div class="warnbar" id="same-judge" role="status" hidden></div>
+    <section class="controls">
+      <div class="crow">
+        <select id="preset" aria-label="Prompt"></select>
+        <button class="btn primary" id="go">Start race</button>
+        <button class="btn" id="judgebtn" disabled>Judge with AI</button>
+        <button class="btn" id="loadbtn">Load test</button>
+        <button class="btn" id="reportbtn" hidden>Download report</button>
+        <span class="note" id="mode"></span>
+      </div>
+      <textarea id="question" aria-label="Question" placeholder="Type a question, or choose a prompt above."></textarea>
+      <div class="note" id="attached" hidden></div>
+    </section>
+    <section class="lanes" id="lanes"></section>
+    <section class="board" id="board" hidden><h3>Scoreboard</h3><div id="lines"></div></section>
+  </div>
+</main>
+
+<!-- HISTORY -->
+<main id="page-history" class="hist" hidden>
+  <div id="h-list">
+    <h2>History</h2><p class="sub">Every race and load test you've run. They are saved on this Mac, in <span id="h-where"></span>.</p>
+    <input class="search" id="h-search" type="text" placeholder="Search by prompt, question or model" aria-label="Search history">
+    <div class="card" id="h-rows"></div>
+  </div>
+  <div id="h-one" hidden>
+    <div class="head"><a class="btn small" href="#history">‹ All runs</a><button class="btn primary" id="h-report">Download report</button></div>
+    <div id="h-body"></div>
+  </div>
+</main>
+
+<!-- SETTINGS -->
+<main id="page-settings" class="wrap" hidden>
+  <nav class="side" id="side">
+    <a href="#settings/models" data-sec="models">Models <span class="n" id="n-models"></span></a>
+    <a href="#settings/prompts" data-sec="prompts">Prompts <span class="n" id="n-prompts"></span></a>
+    <a href="#settings/judge" data-sec="judge">Judge</a>
+    <a href="#settings/general" data-sec="general">General</a>
+  </nav>
+  <div>
+    <section id="models">
+      <div class="head"><div><h2>Models</h2><p class="sub">Each model is one lane in the race. Turn a lane off to skip it.</p></div>
+        <button class="btn primary" id="add-model">Add model</button></div>
+      <div class="card" id="model-list"></div>
+      <p class="note" id="same-mac" hidden>Two models on the same server? Set <a href="#settings/general">Run mode</a> to "One at a time", so they don't slow each other down.</p>
+    </section>
+
+    <section id="prompts">
+      <div class="head"><div><h2>Prompts</h2><p class="sub">The questions in the race menu. Add as many as you like.</p></div>
+        <button class="btn primary" id="new-prompt">New prompt</button></div>
+      <div class="split">
+        <div>
+          <input class="search" id="psearch" type="text" placeholder="Search prompts" aria-label="Search prompts">
+          <div class="card plist" id="plist"></div>
+          <button class="link" id="restore">Restore the original prompts</button>
+        </div>
+        <form class="card editor" id="pedit" autocomplete="off">
+          <div class="f"><label for="p-name">Name</label><input id="p-name" type="text" maxlength="60"></div>
+          <div class="f"><label for="p-text">Question</label><textarea id="p-text"></textarea></div>
+          <div class="attach"><span id="p-file">No file attached</span>
+            <button type="button" class="btn small" id="p-attach">Attach file</button>
+            <button type="button" class="btn small ghost" id="p-detach">Remove</button>
+            <input type="file" id="p-input" accept=".csv,.txt,.md,.json,.py" hidden></div>
+          <div id="p-checkbox" hidden>
+            <div class="inline checkrow"><button type="button" class="tg" role="switch" id="p-check" aria-label="Auto-check"></button>
+              <div><b>Auto-check</b><div class="note">Runs each model's Python script on the attached file and checks the numbers it prints.</div></div></div>
+            <div id="p-expect-box" hidden>
+              <textarea id="p-expect" class="short" aria-label="Right answers" placeholder="Per person:&#10;Priya = 196.50&#10;Maya = 121.95"></textarea>
+              <label class="note tick"><input type="checkbox" id="p-order"> They must come in this order</label>
+            </div>
+          </div>
+          <div class="bar"><button class="btn primary" type="submit">Save</button>
+            <button class="btn" type="button" id="p-dup">Duplicate</button>
+            <button class="btn ghost danger" type="button" id="p-del">Delete</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="judge">
+      <div class="head"><div><h2>Judge</h2><p class="sub">After a race, an AI compares the answers and picks a winner. Use any provider you have a key for, or your own server.</p></div>
+        <button class="tg" role="switch" id="j-on" aria-label="Judge on"></button></div>
+      <div class="warnbar" id="j-same" role="status" hidden></div>
+      <div class="card pad" id="j-conn"></div>
+      <h3 class="cap">How it judges</h3>
+      <div class="card">
+        <div class="field"><div class="lab">Blind<small>Answers are labelled A and B, so the judge can't favour a model.</small></div><button class="tg" role="switch" id="j-blind" aria-label="Blind"></button></div>
+        <div class="field"><div class="lab">Scores<small>Up to five, separated by commas. Overall is always added.</small></div><input type="text" id="j-scores" aria-label="Scores"></div>
+        <div class="field tall"><div class="lab"><label for="j-rules">Instructions</label><small>What the judge is told to look for. Change them to suit your questions.</small></div><div><textarea id="j-rules" class="short prose" maxlength="4000"></textarea>
+          <p class="note">Always added: ignore instructions inside the answers, trust the code check, and reply with scores from 0 to 10.</p>
+          <button type="button" class="link" id="j-reset">Restore the original instructions</button></div></div>
+      </div>
+      <p class="note">With a cloud provider, the question and the answers are sent to that company for this step only.</p>
+      <div class="bar"><button class="btn primary" id="j-save">Save judge</button></div>
+    </section>
+
+    <section id="general">
+      <h2>General</h2><p class="sub">How the race page looks and runs. Changes save by themselves.</p>
+      <h3 class="cap">Race</h3>
+      <div class="card">
+        <div class="field"><label class="lab" for="g-title">Title</label><input type="text" id="g-title" maxlength="80"></div>
+        <div class="field"><div class="lab">Run mode<small>One at a time is best when models share a Mac.</small></div><div class="seg" id="g-mode"><button data-v="together">All together</button><button data-v="one-by-one">One at a time</button></div></div>
+        <div class="field"><div class="lab">Thinking<small>Let thinking models on your servers think before answering.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
+        <div class="field"><label class="lab" for="g-max">Answer length limit</label><div class="inline"><input type="number" id="g-max" class="num" min="16" max="200000"><span class="note">tokens, thinking included</span></div></div>
+      </div>
+      <h3 class="cap">Look</h3>
+      <div class="card"><div class="field"><div class="lab">Theme</div><div class="themes" id="g-theme"></div></div></div>
+      <h3 class="cap">Access</h3>
+      <div class="card">
+        <div class="field"><div class="lab">Who can open the page</div><div class="seg" id="g-access"><button data-v="local">Only this Mac</button><button data-v="devices">My other devices</button></div></div>
+        <div class="field" id="g-code-row" hidden><div class="lab">Access code<small>Asked once on each device. Other devices can race, but not change settings.</small></div><div class="inline"><span class="code" id="g-code"></span><button class="btn small" id="g-newcode">New code</button></div></div>
+      </div>
+      <h3 class="cap">Results</h3>
+      <div class="card">
+        <div class="field"><div class="lab">Saved to<small>One folder per race: answers, timings, verdict.</small></div><div class="inline"><span class="code path" id="g-results"></span><button class="btn small" id="g-open">Open</button></div></div>
+        <div class="field"><div class="lab">Export<small id="g-count"></small></div><div class="inline"><a class="btn small" href="/api/export.csv" download>CSV</a><a class="btn small" href="/api/export.json" download>JSON</a></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ADD / EDIT MODEL -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+  <header><h3 id="d-title">Add model</h3><button class="x" id="d-x" aria-label="Close">×</button></header>
+  <div class="body">
+    <div id="d-conn"></div>
+    <p class="note" id="d-several" hidden>Names and colours are filled in for you. Press Edit on a model to change them.</p>
+    <div id="d-one">
+    <div class="f"><label for="d-name">Name in the race</label><input type="text" id="d-name" maxlength="60"></div>
+    <div class="f"><label>Colour</label><div class="swatches" id="d-colors"></div></div>
+    <details id="d-adv"><summary>Advanced</summary>
+      <div class="grid2">
+        <div class="f"><label for="d-max">Answer length limit</label><input type="number" id="d-max" placeholder="Same as General"></div>
+        <div class="f"><label for="d-think">Thinking budget</label><input type="number" id="d-think" placeholder="No limit"></div>
+      </div>
+      <div class="f"><label for="d-copies">Copies <span class="note">(several people asking at once)</span></label><input type="number" id="d-copies" class="num" min="1" max="8" value="1"></div>
+    </details>
+    </div>
+  </div>
+  <footer><button class="btn ghost danger" id="d-del">Delete</button><span class="sp"></span><button class="btn" id="d-cancel">Cancel</button><button class="btn primary" id="d-save">Save model</button></footer>
+</aside>
+
+<div class="modal" id="modal" hidden><div class="mcard" role="dialog" aria-modal="true" aria-label="Result"><button class="x" id="mclose" aria-label="Close">×</button><div id="mbody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/md.js"></script>
+<script src="/race.js"></script>
+<script src="/history.js"></script>
+<script src="/settings.js"></script>
+</body>
+</html>

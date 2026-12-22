@@ -1,0 +1,12 @@
+[
+  {"id": "homework", "name": "Homework", "text": "Explain how osmosis works to a 12-year-old. Keep it to two short paragraphs, then ask one question they could answer to check they understood."},
+  {"id": "coding", "name": "Coding", "file": "expenses.csv",
+   "text": "Our family keeps track of its spending in a CSV file, expenses.csv, with the columns date, person, category and amount. Write a Python script, using only the standard library, that takes the file's path as its first argument and prints the total spent per person and per category, highest first.\n\nHere is the file:",
+   "check": [
+     {"title": "Per person", "ordered": true, "expect": [["Priya", 196.5], ["Maya", 121.95], ["Leo", 86.55]]},
+     {"title": "Per category", "ordered": true, "expect": [["Groceries", 134.25], ["Utilities", 120.0], ["Dining", 75.5], ["Fuel", 75.25]]}
+   ]},
+  {"id": "everyday", "name": "Everyday", "text": "Plan a rainy Saturday at home for a family of four with kids aged 8 and 12. Include a cheap lunch everyone can help cook, two activities that don't need screens, and a simple timetable from 9 am to 6 pm."},
+  {"id": "long-summary", "name": "Long summary", "file": "long-document.md", "text": "For a busy parent: summarise the conversation below in one paragraph, then list the three points that matter most."},
+  {"id": "quick-fact", "name": "Quick fact", "text": "What's the capital of Australia, and why do so many people think it's Sydney? Answer in three sentences or fewer."}
+]

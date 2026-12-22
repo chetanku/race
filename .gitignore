@@ -1,0 +1,9 @@
+# Your own data lives in ~/llm-race, not here. These are only safety nets.
+settings.json
+results/
+logs/
+design/
+__pycache__/
+.venv/
+.DS_Store
+._*

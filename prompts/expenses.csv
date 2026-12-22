@@ -1,0 +1,12 @@
+date,person,category,amount
+2026-11-01,Maya,Groceries,54.20
+2026-11-02,Leo,Fuel,40.00
+2026-11-03,Maya,Dining,32.50
+2026-11-04,Priya,Groceries,61.30
+2026-11-05,Leo,Groceries,18.75
+2026-11-06,Priya,Utilities,120.00
+2026-11-07,Maya,Fuel,35.25
+2026-11-08,Leo,Dining,27.80
+2026-11-09,Priya,Dining,15.20
+2026-11-10,Maya,Groceries,abc
+2026-11-11,Leo,Utilities,
