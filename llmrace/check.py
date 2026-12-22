@@ -21,11 +21,13 @@ def extract_code(answer):
 def profile(folder):
     q = lambda p: '"' + str(p).replace("\\", "\\\\").replace('"', '\\"') + '"'
     exe = os.path.realpath(sys.executable)
+    # Homebrew's Python starts a second copy of itself from inside its own folder, so that one is allowed as well.
+    exes = [exe, os.path.join(os.path.realpath(sys.base_prefix), "Resources/Python.app/Contents/MacOS/Python")]
     py = sorted({os.path.realpath(sys.base_prefix), os.path.realpath(sys.prefix), os.path.dirname(exe)})
     # Later rules win. Personal places are closed first, then Python itself and the temp folder are opened again.
     return "\n".join([
         "(version 1)", "(allow default)", "(deny network*)", "(deny appleevent-send)", "(deny file-write*)",
-        "(deny process-exec*)", f"(allow process-exec* (literal {q(exe)}))",
+        "(deny process-exec*)", *(f"(allow process-exec* (literal {q(p)}))" for p in exes),
         '(deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/var") (subpath "/private/tmp"))',
         '(allow file-read-metadata)',
         *(f"(allow file-read* (subpath {q(p)}))" for p in py),

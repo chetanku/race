@@ -64,5 +64,5 @@ jobs:
       - name: Tests, with a keyring
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq gnome-keyring
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends gnome-keyring
           dbus-run-session -- sh -c 'echo test | gnome-keyring-daemon --unlock --components=secrets && uv run --script tests/test_app.py -v'

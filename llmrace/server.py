@@ -4,7 +4,7 @@ Who can do what:
   this computer  everything
   other devices  only if turned on in Settings, and only after typing the access code. They can race, not change settings.
 """
-import hmac, http.cookies, ipaddress, json, logging, os, pathlib, queue, re, secrets, socket, subprocess, sys, threading, time, uuid
+import hmac, http.cookies, ipaddress, json, logging, os, pathlib, queue, re, secrets, socket, socketserver, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -169,7 +169,9 @@ class Server(ThreadingHTTPServer):
     def server_bind(self):
         if os.name == "nt":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
+        # Skips HTTPServer's own version, which looks up this computer's name. That can take many seconds, and we don't use it.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def handle_error(self, request, client_address):
         e = sys.exc_info()[1]

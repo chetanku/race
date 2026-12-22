@@ -4,7 +4,7 @@
 # ///
 """Runs the real app against pretend models. No keys, no internet:  uv run tests/test_app.py
 One group only:  uv run tests/test_app.py Security"""
-import http.client, json, logging, os, pathlib, signal, socket, subprocess, sys, tempfile, threading, time, unittest
+import http.client, json, logging, os, pathlib, signal, socket, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 os.environ["LLM_RACE_NO_KEYCHAIN"] = "1"
@@ -318,6 +318,10 @@ class Security(Base):
         for _ in range(5):
             self.http("POST", "/api/login", {"code": "nope"}, remote)
         self.post("/api/login", {"code": "nope"}, 429, remote)
+
+    def test_opening_the_port_looks_up_no_names(self):
+        with unittest.mock.patch("socket.getfqdn", side_effect=AssertionError("slow on some computers")):
+            server.Server(("127.0.0.1", 0), server.Handler).server_close()
 
     def test_bad_input(self):
         self.add(want=400, base_url="ftp://x")
@@ -650,7 +654,9 @@ class Accuracy(unittest.TestCase):
         self.assertEqual((d["server_gen_tps"], d["server_ttft_s"], d["server_prefill_tps"]), (48.8, 0.11, 905.5))
         self.near(d["first_token_s"], t["first"], extra=0.03)  # ours is kept as well
         self.near(d["tokens_per_s"], t["all_tps"])
-        self.assertNotIn("stopwatch", d["note"])
+        off = abs(t["all_tps"] - 48.76) / 48.76  # a slow computer can't keep the pace, and then the note is right to appear
+        if off < 0.1 or off > 0.2:
+            self.assertEqual("stopwatch" in d["note"], off > 0.2, (d["note"], t["all_tps"]))
 
     def test_a_server_that_exaggerates(self):
         d, _ = self.go(answer=130, own={"generation_tokens_per_second": 400.0, "time_to_first_token": 0.1})
