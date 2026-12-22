@@ -1,8 +1,55 @@
 # Race
 
-Race asks two or more AI models the same question and shows them answering side by side. It times each one, saves the answers, and can ask another AI to pick the better one.
+Is a model running on your own Mac good enough, or do you still need Claude or GPT? Race lets you find out with your own questions.
 
-It works with models on your own Mac or server (oMLX, LM Studio, Ollama, or anything OpenAI-compatible) and with OpenAI, Anthropic and other cloud services.
+Pick up to 8 models, local or cloud, and ask them all the same thing. Their answers appear side by side as they're written, so you can see which model is faster and read which answer is better.
+
+Race runs on your Mac and doesn't need an account. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
+
+## Features
+
+### Racing
+
+- Race up to 8 models at once, or run one on its own.
+- Have them answer in parallel, or one by one when they share a Mac.
+- Run copies of the same model against each other.
+- Watch the answers arrive live, and stop a race at any time.
+- Turn thinking on or off for your local models.
+
+### Timing
+
+- See the time to first token, when the answer started, tokens per second and total time for every model.
+- Get oMLX's own numbers for first token and speed. Everything else is timed with a stopwatch.
+- Compare models on a scoreboard that only uses numbers measured the same way.
+- Run a load test with up to 16 questions at once, to see how a model copes with several people.
+
+### Judging
+
+- Ask another AI to score the answers and pick a winner. By default it isn't told which model wrote which.
+- Choose what it scores, and rewrite its instructions.
+- Get a warning if the judge is also in the race.
+- Run each model's Python script in a sandbox and check its numbers against the right answers.
+
+### Models and prompts
+
+- Connect to oMLX, LM Studio, Ollama, vLLM, OpenAI, Anthropic, or anything else with an OpenAI-compatible address. [Good to know](#good-to-know) says which ones have been tested.
+- Enter each key once, then tick the models you want from a list grouped by maker.
+- Give each model its own name, colour, answer length limit and thinking budget.
+- Start with five ready-made prompts, or write your own and attach a text or CSV file.
+
+### Results
+
+- Find every finished race and load test in History, with the answers, timings and verdict.
+- Download a run as one HTML report that opens in any browser.
+- Export all your races as CSV or JSON.
+
+### Privacy and setup
+
+- Your questions go only to the models you add, including the judge.
+- API keys stay in the macOS Keychain, or only in memory if you prefer.
+- Only your Mac can open Race, unless you let your phone in with an access code.
+- Do all the setup on the Settings page, and pick from five looks.
+- Try it without any models or keys in demo mode.
 
 ## Start it
 
