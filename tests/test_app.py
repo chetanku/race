@@ -1,10 +1,10 @@
 # /// script
-# requires-python = ">=3.11"
-# dependencies = ["anthropic", "openai"]
+# requires-python = ">=3.12"
+# dependencies = ["anthropic", "openai", "keyring; sys_platform != 'darwin'"]
 # ///
 """Runs the real app against pretend models. No keys, no internet:  uv run tests/test_app.py
 One group only:  uv run tests/test_app.py Security"""
-import http.client, json, logging, os, pathlib, socket, sys, tempfile, threading, time, unittest
+import http.client, json, logging, os, pathlib, signal, socket, subprocess, sys, tempfile, threading, time, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 os.environ["LLM_RACE_NO_KEYCHAIN"] = "1"
@@ -270,7 +270,7 @@ class Security(Base):
         everything = self.http("GET", "/api/state")[1] + self.http("GET", "/api/status")[1] + self.http("GET", "/api/export.json")[1] + json.dumps(out)
         for f in pathlib.Path(self.tmp.name).rglob("*"):
             if f.is_file():
-                everything += f.read_text()
+                everything += f.read_text(encoding="utf-8")
         self.assertNotIn(KEY, everything)
         self.assertNotIn("wrong-key-abcdef", everything)
         self.assertTrue(self.state()["settings"]["models"][0]["has_key"])
@@ -397,6 +397,91 @@ class Library(Base):
     def test_csv_formulas_are_quoted(self):
         self.assertEqual(store.safe_cell("=HYPERLINK(1)"), "'=HYPERLINK(1)")
         self.assertEqual(store.safe_cell(-3), -3)
+
+
+class Files(unittest.TestCase):
+    def test_saving_while_someone_reads(self):
+        with tempfile.TemporaryDirectory() as t:
+            p, done, bad = pathlib.Path(t) / "x.json", threading.Event(), []
+            store.write_atomic(p, "[0]")
+
+            def read():
+                while not done.is_set():
+                    try:
+                        json.loads(p.read_text(encoding="utf-8"))
+                    except PermissionError:
+                        pass  # Windows, in the middle of a swap
+                    except ValueError as e:
+                        bad.append(e)
+                    time.sleep(0.001)
+            readers = [threading.Thread(target=read) for _ in range(3)]
+            [r.start() for r in readers]
+            try:
+                for i in range(200):
+                    store.write_atomic(p, json.dumps([i] * 500))
+            finally:
+                done.set()
+                [r.join() for r in readers]
+            self.assertEqual((bad, json.loads(p.read_text(encoding="utf-8"))[0], len(list(pathlib.Path(t).iterdir()))), ([], 199, 1))
+
+
+class Keys(unittest.TestCase):
+    ACC = ("server", "http://127.0.0.1:9/race-test")
+
+    def tearDown(self):
+        keys._mem.clear()
+
+    def test_a_broken_store_is_left_alone(self):
+        class Bad:
+            calls = 0
+
+            def get_password(self, *a):
+                Bad.calls += 1
+                raise RuntimeError("locked")
+        s = keys.Keyring("test store", Bad())
+        self.assertEqual((s.get("a"), s.get("a"), Bad.calls, s.broken), (None, None, 1, True))
+
+    @unittest.skipUnless(os.environ.get("LLM_RACE_TEST_KEY_STORE"), "touches this computer's real password store")
+    def test_the_real_store(self):
+        old = os.environ.pop("LLM_RACE_NO_KEYCHAIN")
+        other = ("server", "http://127.0.0.1:9/race-test-2")
+        try:
+            want = {"darwin": "Keychain", "win32": "Credential Manager"}.get(sys.platform, "system keyring")
+            self.assertEqual(keys.key_store().name, want)
+            for acc, k in ((self.ACC, KEY), (other, "second-" + KEY), (self.ACC, "changed-" + KEY)):
+                keys.put(*acc, k, True)
+            keys._mem.clear()  # as if Race had been restarted
+            self.assertEqual((keys.get(*self.ACC), keys.get(*other)), ("changed-" + KEY, "second-" + KEY))
+            keys.forget(*self.ACC)
+            self.assertEqual((keys.get(*self.ACC), keys.get(*other)), (None, "second-" + KEY))
+        finally:
+            keys.forget(*self.ACC), keys.forget(*other)
+            os.environ["LLM_RACE_NO_KEYCHAIN"] = old
+
+
+class Starting(unittest.TestCase):
+    def test_the_start_file(self):
+        """The real start file, in demo mode, from another folder."""
+        root, port, win = pathlib.Path(__file__).resolve().parent.parent, free_port(), os.name == "nt"
+        cmd = ["cmd", "/c", str(root / "start.bat")] if win else [str(root / "start.sh")]
+        p = subprocess.Popen([*cmd, "--demo", "--no-browser", "--port", str(port)], cwd=tempfile.gettempdir(), stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=not win)
+        try:
+            for _ in range(300):
+                try:
+                    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                    c.request("GET", "/api/state")
+                    s = json.loads(c.getresponse().read())
+                    break
+                except OSError:
+                    self.assertIsNone(p.poll(), "Race stopped by itself")
+                    time.sleep(0.2)
+            else:
+                self.fail("Race didn't start")
+            self.assertTrue(s["admin"] and s["lanes"])
+        finally:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True) if win else os.killpg(p.pid, signal.SIGTERM)
+            p.communicate(timeout=20)
 
 
 @unittest.skipUnless(check.available(), "needs the macOS sandbox")

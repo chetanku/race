@@ -1,13 +1,15 @@
 # /// script
-# requires-python = ">=3.11"
-# dependencies = ["anthropic", "openai"]
+# requires-python = ">=3.12"
+# dependencies = ["anthropic", "openai", "keyring; sys_platform != 'darwin'"]
 # ///
-"""Race. Start it with ./start.sh, or:  uv run race.py
+"""Race. Start it with ./start.sh (start.bat on Windows), or:  uv run --script race.py
 Everything else is set up in the browser, under Settings."""
 import argparse, logging, logging.handlers, os, signal, socket, sys, tempfile, threading, webbrowser
 
 from llmrace import __version__, demo, keys, server
 from llmrace.store import Store
+
+START = "start.bat" if os.name == "nt" else "./start.sh"
 
 
 class Redacted(logging.Formatter):
@@ -46,7 +48,7 @@ def main():
     with socket.socket() as s:
         s.settimeout(1)
         if s.connect_ex(("127.0.0.1", a.port)) == 0:
-            sys.exit(f"Port {a.port} is already in use. Is Race already open? Otherwise try: ./start.sh --port {a.port + 1}")
+            sys.exit(f"Port {a.port} is already in use. Is Race already open? Otherwise try: {START} --port {a.port + 1}")
 
     if a.demo:
         demo.seed(store, demo.start()[1])

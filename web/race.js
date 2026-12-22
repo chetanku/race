@@ -65,7 +65,7 @@ async function refresh() {
   document.querySelectorAll('#tabs [data-page="settings"], #tabs [data-page="history"]').forEach((a) => { a.hidden = !S.admin; });
   const n = S.lanes.length, st = $("status");
   st.className = "status" + (n ? " ready" : "");
-  st.textContent = !S.model_count ? "No models yet" : `${n} ${n === 1 ? "lane" : "lanes"} on` + (S.admin ? (S.settings.general.access === "devices" ? " · other devices allowed" : " · only this Mac") : "");
+  st.textContent = !S.model_count ? "No models yet" : `${n} ${n === 1 ? "lane" : "lanes"} on` + (S.admin ? (S.settings.general.access === "devices" ? " · other devices allowed" : " · only this computer") : "");
   drawRacePage();
   if (S.admin) drawSettings();
 }
@@ -99,7 +99,7 @@ function drawRacePage() {
     $("first").querySelector(".sub").textContent = "Turn at least one on in Settings, Models.";
     $("first").querySelector(".steps").hidden = true;
   }
-  if (!S.admin) { $("first-go").hidden = true; if (!S.lanes.length) $("first").querySelector(".sub").textContent = "Do this on the Mac that runs Race."; }
+  if (!S.admin) { $("first-go").hidden = true; if (!S.lanes.length) $("first").querySelector(".sub").textContent = "Do this on the computer that runs Race."; }
   $("title").textContent = S.title;
   // Thinking is only ours to switch on local models. Cloud models handle it themselves, so without a local one nothing is shown.
   const local = S.lanes.filter((l) => isLocal(l.provider)), beta = [...new Set(local.filter((l) => l.engine && l.engine !== "omlx").map((l) => ENGINES[l.engine] || "this server"))];

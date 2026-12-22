@@ -54,7 +54,7 @@
 <!-- HISTORY -->
 <main id="page-history" class="hist" hidden>
   <div id="h-list">
-    <h2>History</h2><p class="sub">Every race and load test you've run. They are saved on this Mac, in <span id="h-where"></span>.</p>
+    <h2>History</h2><p class="sub">Every race and load test you've run. They are saved on this computer, in <span id="h-where"></span>.</p>
     <input class="search" id="h-search" type="text" placeholder="Search by prompt, question or model" aria-label="Search history">
     <div class="card" id="h-rows"></div>
   </div>
@@ -133,7 +133,7 @@
       <h3 class="cap">Race</h3>
       <div class="card">
         <div class="field"><label class="lab" for="g-title">Title</label><input type="text" id="g-title" maxlength="80"></div>
-        <div class="field"><div class="lab">Models answer<small>One by one is best when models share a Mac.</small></div><div class="seg" id="g-mode"><button data-v="together">In parallel</button><button data-v="one-by-one">One by one</button></div></div>
+        <div class="field"><div class="lab">Models answer<small>One by one is best when models share a computer.</small></div><div class="seg" id="g-mode"><button data-v="together">In parallel</button><button data-v="one-by-one">One by one</button></div></div>
         <div class="field"><div class="lab">Thinking<small>For your local models. Works with oMLX, and in beta with Ollama, vLLM and LM Studio. Cloud models handle thinking themselves.</small></div><button class="tg" role="switch" id="g-think" aria-label="Thinking"></button></div>
         <div class="field"><label class="lab" for="g-max">Answer length limit</label><div class="inline"><input type="number" id="g-max" class="num" min="16" max="200000"><span class="note">tokens, thinking included</span></div></div>
       </div>
@@ -141,7 +141,7 @@
       <div class="card"><div class="field"><div class="lab">Theme</div><div class="themes" id="g-theme"></div></div></div>
       <h3 class="cap">Access</h3>
       <div class="card">
-        <div class="field"><div class="lab">Who can open the page</div><div class="seg" id="g-access"><button data-v="local">Only this Mac</button><button data-v="devices">My other devices</button></div></div>
+        <div class="field"><div class="lab">Who can open the page</div><div class="seg" id="g-access"><button data-v="local">Only this computer</button><button data-v="devices">My other devices</button></div></div>
         <div class="field" id="g-code-row" hidden><div class="lab">Access code<small>Asked once on each device. Other devices can race, but not change settings.</small></div><div class="inline"><span class="code" id="g-code"></span><button class="btn small" id="g-newcode">New code</button></div></div>
       </div>
       <h3 class="cap">Results</h3>

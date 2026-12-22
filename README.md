@@ -1,17 +1,17 @@
 # Race
 
-Is a model running on your own Mac good enough, or do you still need Claude or GPT? Race lets you find out with your own questions.
+Is a model running on your own computer good enough, or do you still need Claude or GPT? Race lets you find out with your own questions.
 
 Pick up to 8 models, local or cloud, and ask them all the same thing. Their answers appear side by side as they're written, so you can see which model is faster and read which answer is better.
 
-Race runs on your Mac and doesn't need an account. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
+Race runs on Mac, Windows and Linux, and doesn't need an account. I made it to compare the models in my [home AI server guide](https://github.com/chetanku/home-ai-server-guide).
 
 ## Features
 
 ### Racing
 
 - Race up to 8 models at once, or run one on its own.
-- Have them answer in parallel, or one by one when they share a Mac.
+- Have them answer in parallel, or one by one when they share a computer.
 - Run copies of the same model against each other.
 - Watch the answers arrive live, and stop a race at any time.
 - Turn thinking on or off for your local models.
@@ -28,7 +28,7 @@ Race runs on your Mac and doesn't need an account. I made it to compare the mode
 - Ask another AI to score the answers and pick a winner. By default it isn't told which model wrote which.
 - Choose what it scores, and rewrite its instructions.
 - Get a warning if the judge is also in the race.
-- Run each model's Python script in a sandbox and check its numbers against the right answers.
+- Run each model's Python script in a sandbox and check its numbers against the right answers (Mac only for now).
 
 ### Models and prompts
 
@@ -46,30 +46,31 @@ Race runs on your Mac and doesn't need an account. I made it to compare the mode
 ### Privacy and setup
 
 - Your questions go only to the models you add, including the judge.
-- API keys stay in the macOS Keychain, or only in memory if you prefer.
-- Only your Mac can open Race, unless you let your phone in with an access code.
+- API keys stay in your system's own password store, or only in memory if you prefer.
+- Only your computer can open Race, unless you let your phone in with an access code.
 - Do all the setup on the Settings page, and pick from five looks.
 - Try it without any models or keys in demo mode.
 
 ## Start it
 
-You need a Mac.
+You need a Mac, a Windows PC or a Linux computer.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). Race uses it to run.
 2. Open the [latest release](https://github.com/chetanku/race/releases/latest). Under Assets, download "Source code (zip)" and double-click it to unzip it.
-3. Open Terminal, type `cd ` with a space after it, drag the unzipped folder into the window and press Return.
-4. Start Race:
+3. Start Race.
+
+**Mac or Linux:** open Terminal, type `cd ` with a space after it, drag the unzipped folder into the window and press Return. Then run:
 
 ```bash
 ./start.sh
 ```
 
-If you use Git, you can do this instead of steps 2 to 4:
+**Windows:** open the unzipped folder and double-click `start.bat`. Windows may ask if you trust it, because it came from the internet.
+
+If you use Git, you can do this instead of step 2:
 
 ```bash
 git clone https://github.com/chetanku/race.git
-cd race
-./start.sh
 ```
 
 The first start downloads a few Python packages. Then your browser opens and the page walks you to Settings.
@@ -80,7 +81,13 @@ To look around without any models, run the demo. It uses pretend models and need
 ./start.sh --demo
 ```
 
-Press Control-C in Terminal to stop it. If port 8765 is taken, add `--port 8770`.
+On Windows, open a terminal in the folder and run `.\start.bat --demo`.
+
+Press Control-C in that window to stop Race. If port 8765 is taken, add `--port 8770`.
+
+### Which models can you run?
+
+oMLX only runs on Macs with Apple silicon. On Windows or Linux, use Ollama, LM Studio or vLLM for models on your own computer. Race can also connect to a model server on another computer, so a Windows PC can race models that run in oMLX on your Mac.
 
 ## Set it up
 
@@ -90,7 +97,7 @@ Everything is on the Settings page. There are no config files to edit.
 2. **Prompts.** Five are ready. You can change them, add your own, and attach a text or CSV file.
 3. **Judge.** Optional. Any model you can connect to can be the judge, using the same saved keys. Pick one that isn't in the race, or it scores its own answer. The page warns you if they match. You can change what it scores and rewrite its instructions.
 
-If two models run on the same Mac, choose "One by one" on the Race page. Otherwise they slow each other down and the times mean little.
+If two models run on the same computer, choose "One by one" on the Race page. Otherwise they slow each other down and the times mean little.
 
 ## Read the results
 
@@ -103,7 +110,7 @@ If two models run on the same Mac, choose "One by one" on the Race page. Otherwi
 
 If your server measures itself, as oMLX does, First token and Speed show the server's own numbers and say "from the server". oMLX's first token is the time it spent reading your question. It leaves out the network and any wait before it began, so the line under the numbers also shows the time our stopwatch measured.
 
-Everything else is timed with a stopwatch on the computer running Race. That includes the network, which is a real part of the wait for a cloud model. For the cleanest numbers, run Race on the same Mac as your models.
+Everything else is timed with a stopwatch on the computer running Race. That includes the network, which is a real part of the wait for a cloud model. For the cleanest numbers, run Race on the same computer as your models.
 
 The scoreboard compares like with like. If only one model has its own server time, both are compared by stopwatch.
 
@@ -134,20 +141,20 @@ Beta means it follows the engine's documentation where there is one, but hasn't 
 
 **Load test** sends the same model 1, 2, 4 or more questions at once, to show how it copes when several people use it.
 
-**Auto-check** runs each model's Python script on the attached CSV file and compares the numbers it prints with the right answers you typed in. The script runs in the macOS sandbox. It can't use the network, open your files or start other programs, and it is stopped after 10 seconds.
+**Auto-check** runs each model's Python script on the attached CSV file and compares the numbers it prints with the right answers you typed in. This works only on a Mac for now, because the script runs in the macOS sandbox. On Windows and Linux the script is never run, and the card says so. It can't use the network, open your files or start other programs, and it is stopped after 10 seconds.
 
 Shortcuts on the race page: `J` judge, `L` load test, `H` hides the controls for filming, `Esc` closes a window.
 
 ## Your keys and data
 
-- Keys are kept in the macOS Keychain, or only in memory if you untick "Remember in Keychain". They are never written to the settings, results or log files.
+- Keys are kept in the Keychain on a Mac, Credential Manager on Windows, or the system keyring on Linux. Untick "Remember" to keep a key only until you stop Race. A Linux computer without a keyring, such as most servers, always works that way. Keys are never written to the settings, results or log files.
 - Each key is tied to the address you saved it for and is not sent anywhere else.
 - Questions and answers go only to the models you add. The judge also gets the question and all the answers.
 - Settings, results and logs are in `~/llm-race`. To remove them, delete that folder. To remove a key, open the model in Settings and press "Remove saved key".
 
 ## Past runs and reports
 
-Every race and load test is saved on your Mac as soon as it finishes. Nothing is uploaded.
+Every race and load test is saved on your computer as soon as it finishes. Nothing is uploaded.
 
 - **History** lists them all. Click one to see the question, every answer with its code, the timings, the code check and the verdict.
 - **Download report** saves one run as a single HTML file. It opens in any browser without Race. To get a PDF, open it and print to PDF.
@@ -159,7 +166,7 @@ The files are in `~/llm-race/results`, one folder per race. To remove a run, del
 
 ## Use it from your phone
 
-By default only this Mac can open the page. In General, choose "My other devices" to allow others. Each one has to type the access code once. Other devices can start races but can't see History or Settings.
+By default only the computer running Race can open the page. In General, choose "My other devices" to allow others. Each one has to type the access code once. Other devices can start races but can't see History or Settings.
 
 The connection is plain HTTP, so do this only on a network you trust, or put it behind something like Tailscale Serve. Don't put it on the open internet.
 
@@ -176,14 +183,15 @@ The log is `~/llm-race/logs/llm-race.log`. Keys are blanked out in it.
 
 ## Good to know
 
-- The Keychain and the auto-check need macOS.
+- Auto-check needs a Mac.
+- Race was built on a Mac. On Windows and Linux it passes the automatic tests, but it's new there. If something breaks, [open an issue](https://github.com/chetanku/race/issues).
 - Race has been tested with real oMLX and Anthropic models. OpenAI and other cloud services haven't been tested with a real key yet.
 - Claude Opus 5.6 needs an Anthropic organisation with 30-day data retention. If yours keeps no data, pick another Claude model.
 - A judge is one AI's opinion. Try a second judge if the result matters.
 
 ## Security
 
-Race is made for one person on their own Mac. The [threat model](docs/threat-model.md) says what it protects and what it doesn't. To report a problem, see [SECURITY.md](SECURITY.md).
+Race is made for one person on their own computer. The [threat model](docs/threat-model.md) says what it protects and what it doesn't. To report a problem, see [SECURITY.md](SECURITY.md).
 
 You don't need `requirements.txt` to run Race. It lists the locked packages for vulnerability scanners.
 

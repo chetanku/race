@@ -1,10 +1,10 @@
 """The web server. The page, the settings and the races.
 
 Who can do what:
-  this Mac       everything
+  this computer  everything
   other devices  only if turned on in Settings, and only after typing the access code. They can race, not change settings.
 """
-import hmac, http.cookies, ipaddress, json, logging, pathlib, queue, re, secrets, subprocess, sys, threading, time, uuid
+import hmac, http.cookies, ipaddress, json, logging, os, pathlib, queue, re, secrets, socket, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -46,12 +46,21 @@ class App:
             # Other devices can connect only if the person turns that on.
             host = "0.0.0.0" if self.general()["access"] == "devices" else "127.0.0.1"  # nosec B104
             self.rebind = False
-            with Server((host, self.port), Handler) as srv:
+            with self.listen(host) as srv:
                 srv.app = self
                 self.server = srv
                 srv.serve_forever(poll_interval=0.2)
             if not self.rebind:
                 break
+
+    def listen(self, host):
+        for left in range(20, -1, -1):
+            try:
+                return Server((host, self.port), Handler)
+            except OSError:  # after a swap, Windows can hold on to the port for a moment
+                if not self.server or not left:
+                    raise
+                time.sleep(0.15)
 
     def restart_listener(self):
         self.rebind = True
@@ -154,6 +163,13 @@ class Refused(Exception):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     block_on_close = False
+    # On Windows, "reuse address" would let another program listen on the same port.
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def handle_error(self, request, client_address):
         e = sys.exc_info()[1]
@@ -193,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- who is asking
     def is_local(self):
-        """True only for a browser on this Mac. A proxy such as `tailscale serve` also connects from 127.0.0.1, but it
+        """True only for a browser on this computer. A proxy such as `tailscale serve` also connects from 127.0.0.1, but it
         shows another host name, so it counts as another device."""
         try:
             if not ipaddress.ip_address(self.client_address[0]).is_loopback:
@@ -215,11 +231,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.is_local():
             return
         if self.app.general()["access"] != "devices":
-            raise Refused(403, "Race is set to this Mac only. Turn on 'My other devices' in Settings on the Mac.")
+            raise Refused(403, "Race is set to this computer only. Turn on 'My other devices' in Settings on the computer that runs Race.")
         if not self.signed_in():
             raise Refused(401, "Enter the access code first.")
         if admin:
-            raise Refused(403, "Settings can only be changed on the Mac that runs Race.")
+            raise Refused(403, "Settings can only be changed on the computer that runs Race.")
 
     def body(self):
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
@@ -333,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
             has = lambda c: bool(keys.get(c["provider"], c["base_url"]))
             home = str(s.results).replace(str(pathlib.Path.home()), "~", 1)
             conns = [{"provider": p, "base_url": u, "has_key": bool(keys.get(p, u))} for p, u in self.connections()]
-            out["settings"] = {"connections": conns, "general": g, "judge": {**j, "has_key": has(j)}, "judge_rules": judge.RULES, "keychain": keys.keychain_available(),
+            out["settings"] = {"connections": conns, "general": g, "judge": {**j, "has_key": has(j)}, "judge_rules": judge.RULES, "key_store": (ks := keys.key_store()) and ks.name,
                                "models": [{**m, "has_key": has(m)} for m in s.settings["models"]], "prompts": s.prompts,
                                "results": home, "races": s.count(), "can_check": check.available(), "port": self.app.port}
         return out
@@ -463,9 +479,14 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"code": s.settings["general"]["access_code"]})
 
     def post_open(self, d):
-        if sys.platform != "darwin":
-            raise Invalid(f"Open this folder yourself: {self.app.store.results}")
-        subprocess.run(["/usr/bin/open", str(self.app.store.results)], check=False, timeout=10)
+        folder = str(self.app.store.results)
+        try:
+            if sys.platform == "win32":
+                os.startfile(folder)  # nosec B606
+            else:
+                subprocess.run(["/usr/bin/open" if sys.platform == "darwin" else "xdg-open", folder], check=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            raise Invalid(f"Open this folder yourself: {folder}") from None
         self.reply(200, {"ok": True})
 
     # ---- racing

@@ -1,6 +1,7 @@
 """Auto-check for coding prompts: run each model's Python script on the attached CSV and compare what it prints with
 the right numbers. The script was written by an AI, so it runs locked down: no network, no reading your files,
-no writing outside a temp folder, no starting other programs, 10 seconds, 1 MB of output."""
+no writing outside a temp folder, no starting other programs, 10 seconds, 1 MB of output.
+That lock is a macOS feature. On other systems the script is never run."""
 import hashlib, os, pathlib, re, signal, subprocess, sys, tempfile, threading
 
 SANDBOX = "/usr/bin/sandbox-exec"
@@ -105,7 +106,7 @@ def run_check(answer, attachment, groups):
     if not code:
         return {**base, "summary": "no Python code in the answer"}
     if not available():
-        return {**base, "summary": "not run, because this needs the macOS sandbox"}
+        return {**base, "summary": "not run. For safety, this works only on a Mac for now"}
     with tempfile.TemporaryDirectory(prefix="llm-race-check-") as tmp:
         stdout, error = run_sandboxed(code, pathlib.Path(tmp), attachment["name"], attachment["text"])
     res = compare(stdout, groups)

@@ -1,5 +1,5 @@
 "use strict";
-// The Settings page. Only shown on the Mac that runs Race.
+// The Settings page. Only shown on the computer that runs Race.
 const COLORS = ["#ff5a1f", "#0071e3", "#248a3d", "#8944ab", "#8a8a8a", "#c93400", "#d4a017", "#0f8b8d"];
 const THEMES = [["home-spotlight", "Home spotlight", "#f2f2f2", "#ff5a1f", "#ccc"], ["apple-light", "Apple light", "#f5f5f7", "#248a3d", "#0071e3"],
   ["graphite", "Graphite", "#1d1d1f", "#30d158", "#64d2ff"], ["paper", "Paper", "#ece6da", "#2f6b3a", "#2b4c7e"], ["studio-blue", "Studio blue", "#0f1b2d", "#4fd1a5", "#7cb7ff"]];
@@ -44,7 +44,7 @@ function connForm(root) {
   const test = el("button", "btn small", "Test connection"), msg = el("span", "msg"), testRow = el("div", "test"), pick = el("select"), typed = el("input");
   for (const [k, n] of Object.entries(NAMES)) { const b = el("button", "", n); b.type = "button"; b.dataset.v = k; b.onclick = () => { if (F.provider !== k) { F.provider = k; url.value = (cfg().connections.find((c) => c.provider === k) || {}).base_url || DEFAULT_URL[k] || ""; key.value = ""; F.setModel(""); paint(); auto(); } }; seg.append(b); }
   url.type = "text"; url.id = uid + "-url"; url.spellcheck = false; url.placeholder = "http://127.0.0.1:8000/v1"; key.type = "password"; key.id = uid + "-key"; key.autocomplete = "off"; keep.type = "checkbox"; keep.checked = true; forget.type = test.type = "button";
-  keepL.append(keep, "Remember in Keychain"); testRow.append(test, msg); pick.id = uid + "-model"; typed.type = "text"; typed.placeholder = "Exact model name"; typed.className = "typed"; typed.setAttribute("aria-label", "Model name");
+  const keepT = el("span"); keepL.append(keep, keepT); testRow.append(test, msg); pick.id = uid + "-model"; typed.type = "text"; typed.placeholder = "Exact model name"; typed.className = "typed"; typed.setAttribute("aria-label", "Model name");
   const urlF = field("Server address", url), keyF = field("API key", key, keepL, forget, testRow), modelF = field("Model", pick, typed);
   // Adding models: tick as many as you like. Editing a model and the judge use the single menu above.
   const find = el("input", "search"), list = el("div", "ticks"), all = el("button", "link", "Select all"), other = el("input"), manyF = field("Models", find, list, all, other);
@@ -73,7 +73,7 @@ function connForm(root) {
   F.url = () => (F.provider === "openai" ? "https://api.openai.com/v1" : F.provider === "anthropic" ? "https://api.anthropic.com" : url.value.trim().replace(/\/+$/, ""));
   F.model = () => (pick.value === "__type" ? typed.value.trim() : pick.value);
   F.conn = () => ({ provider: F.provider, base_url: F.url() });
-  F.secret = () => ({ key: key.value, remember: cfg().keychain && keep.checked });
+  F.secret = () => ({ key: key.value, remember: !!cfg().key_store && keep.checked });
   F.found = [];
   F.setModel = (m, list = []) => {
     F.found = list;
@@ -94,7 +94,7 @@ function connForm(root) {
     const own = F.provider === "server" || F.provider === "other", has = F.keyed();
     urlF.hidden = !own; hint.textContent = F.provider === "server" ? "oMLX, Ollama, vLLM, LM Studio, or anything OpenAI-compatible." : F.provider === "other" ? "Any cloud service with an OpenAI-compatible address." : "";
     key.placeholder = has ? "Using your saved key. Type a new one to replace it." : F.provider === "server" ? "Leave empty if your server has none" : "Paste your key";
-    keepL.hidden = !cfg().keychain; forget.hidden = !has; say(""); F.engine = ""; F.onengine();
+    keep.hidden = !cfg().key_store; keepT.textContent = cfg().key_store ? `Remember in ${cfg().key_store === "system keyring" ? "the system keyring" : cfg().key_store}` : "Race forgets this key when you stop it."; forget.hidden = !has; say(""); F.engine = ""; F.onengine();
   }
   let turn = 0;
   F.test = async () => {

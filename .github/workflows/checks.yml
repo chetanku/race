@@ -39,8 +39,18 @@ jobs:
 
   test:
     if: github.event_name != 'schedule'
-    runs-on: macos-latest # the script sandbox and the Keychain need macOS
+    name: test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Mac, os: macos-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: Linux, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env:
+      LLM_RACE_TEST_KEY_STORE: 1 # also save and read back a made-up key in the system's real password store
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,4 +58,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - run: uv run --script tests/test_app.py -v
+      - name: Tests
+        if: runner.os != 'Linux'
+        run: uv run --script tests/test_app.py -v
+      - name: Tests, with a keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq gnome-keyring
+          dbus-run-session -- sh -c 'echo test | gnome-keyring-daemon --unlock --components=secrets && uv run --script tests/test_app.py -v'

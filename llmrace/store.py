@@ -190,9 +190,16 @@ def write_atomic(path, data):
     """Write to a temp file, then swap it in, so a crash can't leave half a file."""
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(data)
-        os.replace(tmp, path)
+        for left in range(20, -1, -1):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:  # Windows won't swap a file while it's being read
+                if os.name != "nt" or not left:
+                    raise
+                time.sleep(0.05)
     except BaseException:
         pathlib.Path(tmp).unlink(missing_ok=True)
         raise
