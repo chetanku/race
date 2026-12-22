@@ -6,7 +6,18 @@ It works with models on your own Mac or server (oMLX, LM Studio, Ollama, or anyt
 
 ## Start it
 
-You need a Mac and [uv](https://docs.astral.sh/uv/getting-started/installation/). In Terminal, run:
+You need a Mac.
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). Race uses it to run.
+2. Open the [latest release](https://github.com/chetanku/race/releases/latest). Under Assets, download "Source code (zip)" and double-click it to unzip it.
+3. Open Terminal, type `cd ` with a space after it, drag the unzipped folder into the window and press Return.
+4. Start Race:
+
+```bash
+./start.sh
+```
+
+If you use Git, you can do this instead of steps 2 to 4:
 
 ```bash
 git clone https://github.com/chetanku/race.git
