@@ -305,6 +305,7 @@ const saveGeneral = attempt(async (change) => {
   if (change.access) await new Promise((r) => setTimeout(r, 900));      // the listener restarts
   await refresh(); toast("Saved");
 });
+[...$("mode").children].forEach((b) => { b.onclick = () => { if (b.dataset.v !== cfg().general.mode) saveGeneral({ mode: b.dataset.v }); }; });
 $("g-title").onchange = () => saveGeneral({ title: $("g-title").value }); $("g-max").onchange = () => saveGeneral({ max_tokens: $("g-max").value });
 $("g-think").onclick = $("think").onclick = () => saveGeneral({ thinking: !cfg().general.thinking });
 $("g-newcode").onclick = attempt(async () => { await api("/api/access/new-code", {}); await refresh(); toast("New code. Your devices have to enter it again."); });

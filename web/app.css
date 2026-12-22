@@ -124,7 +124,7 @@ details { border-top:1px solid var(--line2); padding-top:14px; } summary { curso
 #page-race { max-width:1800px; margin:0 auto; padding:22px 20px 40px; }
 h1 { font-size:22px; margin:0 0 14px; letter-spacing:-.01em; }
 .controls { display:grid; gap:10px; margin-bottom:18px; }
-.crow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } .crow select { width:220px; } .crow .note { margin-left:auto; }
+.crow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } .crow select { width:220px; } .crow .note { margin:0; } .opts { gap:10px 22px; } .opts:not(:has(> :not([hidden]))) { display:none; } .seg[hidden] { display:none; } .seg button:disabled { opacity:.5; cursor:default; }
 .controls textarea { min-height:84px; height:96px; }
 .clean .top, .clean .controls { display:none; }
 .lanes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:16px; }

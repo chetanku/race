@@ -36,7 +36,10 @@
         <button class="btn" id="judgebtn" disabled>Judge with AI</button>
         <button class="btn" id="loadbtn">Load test</button>
         <button class="btn" id="reportbtn" hidden>Download report</button>
-        <span class="note" id="mode"></span>
+      </div>
+      <div class="crow opts">
+        <span class="note" id="mode-text"></span>
+        <div class="seg" id="mode" role="group" aria-label="Run mode"><button data-v="together" title="Every model gets the question at the same moment">All together</button><button data-v="one-by-one" title="Each model starts when the one before it has finished">One at a time</button></div>
         <span class="think-sw" id="think-row"><span class="note" id="think-label"></span><button class="tg" role="switch" id="think" aria-labelledby="think-label"></button></span>
       </div>
       <textarea id="question" aria-label="Question" placeholder="Type a question, or choose a prompt above."></textarea>

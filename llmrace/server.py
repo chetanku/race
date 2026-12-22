@@ -22,7 +22,9 @@ KEEP_RACES = 20
 
 
 def lane_engine(lane):
-    return lane.get("engine") or lane.get("engine_found") or ""
+    # Empty until the server has been asked, "other" if it was asked and we don't recognise it.
+    asked = "engine_found" in lane and lane["provider"] == "server"
+    return lane.get("engine") or lane.get("engine_found") or ("other" if asked else "")
 
 
 class App:
@@ -39,6 +41,7 @@ class App:
 
     def serve(self):
         """Runs until stopped. Changing who can open the page swaps the listener without a restart."""
+        threading.Thread(target=self.lanes, daemon=True).start()  # find out what each server runs
         while not self.quit:
             host = "0.0.0.0" if self.general()["access"] == "devices" else "127.0.0.1"
             self.rebind = False

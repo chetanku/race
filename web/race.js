@@ -102,12 +102,15 @@ function drawRacePage() {
   if (!S.admin) { $("first-go").hidden = true; if (!S.lanes.length) $("first").querySelector(".sub").textContent = "Do this on the Mac that runs Race."; }
   $("title").textContent = S.title;
   // Thinking is only ours to switch on local models. Cloud models handle it themselves, so without a local one nothing is shown.
-  const local = S.lanes.filter((l) => isLocal(l.provider)), beta = [...new Set(local.filter((l) => l.engine !== "omlx").map((l) => ENGINES[l.engine] || "this server"))];
+  const local = S.lanes.filter((l) => isLocal(l.provider)), beta = [...new Set(local.filter((l) => l.engine && l.engine !== "omlx").map((l) => ENGINES[l.engine] || "this server"))];
   const sw = S.admin && local.length > 0;
-  $("mode").textContent = S.lanes.length < 2 ? "" : S.mode === "one-by-one" ? "One at a time" : "All together";
-  $("think-row").hidden = !local.length; $("think-label").textContent = "Thinking" + (sw ? "" : S.thinking ? " on" : " off");
-  $("think-note").textContent = [local.length && local.length < S.lanes.length ? "Thinking only applies to your local models." : "",
-    beta.length ? `Thinking is in beta on ${beta.join(" and ")}. We're still developing it, so a model may ignore the switch.` : ""].filter(Boolean).join(" ");
+  const several = S.lanes.length > 1;
+  $("mode").hidden = !S.admin || !several; [...$("mode").children].forEach((b) => { b.classList.toggle("on", b.dataset.v === S.mode); b.setAttribute("aria-pressed", String(b.dataset.v === S.mode)); });
+  $("mode-text").textContent = S.admin || !several ? "" : S.mode === "one-by-one" ? "One at a time" : "All together"; $("mode-text").hidden = !$("mode-text").textContent;
+  $("think-row").hidden = !local.length; const mixed = local.length && local.length < S.lanes.length;
+  const only = mixed ? `, only for the open-weight model${local.length > 1 ? "s" : ""} on ${[...new Set(local.map((l) => ENGINES[l.engine] || "your server"))].join(" and ")}` : "";
+  $("think-label").textContent = "Thinking" + (sw ? "" : S.thinking ? " on" : " off") + only;
+  $("think-note").textContent = beta.length ? `Thinking is in beta on ${beta.join(" and ")}. We're still developing it, so a model may ignore the switch.` : "";
   $("think-note").hidden = !$("think-note").textContent;
   $("think").hidden = !sw; $("think").setAttribute("aria-checked", String(!!S.thinking));
   const sel = $("preset"), keep = sel.value;
@@ -133,7 +136,7 @@ function showAttached() {
 function buttons() {
   $("go").textContent = running ? (stopping ? "Stopping…" : "Stop") : "Start race"; $("go").disabled = stopping;
   $("reportbtn").hidden = !S.admin || !raceRun || running || !lanes.some((L) => L.result || L.state === "error"); $("reportbtn").disabled = judging;
-  $("judgebtn").disabled = !canJudge(); $("loadbtn").disabled = $("preset").disabled = $("think").disabled = running;
+  $("judgebtn").disabled = !canJudge(); $("loadbtn").disabled = $("preset").disabled = $("think").disabled = running; [...$("mode").children].forEach((b) => { b.disabled = running; });
 }
 function buildLane(info) {
   const card = el("article", "lane"); card.style.setProperty("--c", info.color);

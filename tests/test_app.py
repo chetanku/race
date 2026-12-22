@@ -163,7 +163,7 @@ class Racing(Base):
         off = {"omlx": ("omlx", {"enable_thinking": False}), "library": ("ollama", {"reasoning_effort": "none"}),
                "vllm": ("vllm", {"chat_template_kwargs": {"enable_thinking": False, "thinking": False}}),
                "organization_owner": ("lmstudio", {"reasoning_effort": "none"}),
-               "stubborn": ("", {"enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}})}
+               "stubborn": ("other", {"enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}})}
         fields = ("enable_thinking", "reasoning_effort", "chat_template_kwargs", "thinking_budget")
         self.add("demo-thinker")
         for signed, (name, want) in off.items():
