@@ -138,16 +138,23 @@ function buttons() {
   $("reportbtn").hidden = !S.admin || !raceRun || running || !lanes.some((L) => L.result || L.state === "error"); $("reportbtn").disabled = judging;
   $("judgebtn").disabled = !canJudge(); $("loadbtn").disabled = $("preset").disabled = $("think").disabled = running; [...$("mode").children].forEach((b) => { b.disabled = running; });
 }
-function buildLane(info) {
+// The server's name in big letters. Cloud lanes show the company, but only next to a named server.
+function serverTag(info, all) {
+  const t = info.server_name || (all.some((l) => l.server_name) ? { openai: "OpenAI", anthropic: "Anthropic" }[info.provider] : "");
+  return t ? [el("div", "server", t)] : [];
+}
+// The name without the server at the end, for next to the tag.
+const shortName = (info) => { const end = ` · ${info.server_name}`; return info.server_name && info.name.endsWith(end) && info.name.length > end.length ? info.name.slice(0, -end.length) : info.name; };
+function buildLane(info, _, all) {
   const card = el("article", "lane"); card.style.setProperty("--c", info.color);
-  const head = el("div", "lhead"); head.append(el("span", "dot"), el("h2", "", info.name));
+  const head = el("div", "lhead"); head.append(el("span", "dot"), el("h2", "", shortName(info)));
   const metrics = el("div", "metrics"), L = { info, card };
   for (const [key, label] of [["ttft", "First token"], ["first", "Answer started"], ["speed", "Speed"], ["total", "Total"]]) {
     const t = el("div", "tile"); L[key] = el("div", "big " + key); L[key + "U"] = el("div", "u"); t.append(el("div", "k", label), L[key], L[key + "U"]); metrics.append(t);
   }
   const mid = el("div", "mid"); L.status = el("div", "state"); mid.append(L.status);
   L.eng = el("div", "eng"); L.check = el("div", "check"); L.answer = el("div", "answer"); L.note = el("div", "note foot");
-  card.append(head, el("div", "detail", [maker(info.model, info.provider), info.model, ENGINES[info.engine]].filter((x) => x).filter((x) => x !== "Other models").join(" · ")), metrics, L.eng, mid, L.check, L.answer, L.note);
+  card.append(...serverTag(info, all), head, el("div", "detail", [maker(info.model, info.provider), info.model, ENGINES[info.engine]].filter((x) => x).filter((x) => x !== "Other models").join(" · ")), metrics, L.eng, mid, L.check, L.answer, L.note);
   reset(L); return L;
 }
 function setState(L, text, live) { L.status.textContent = text; L.status.className = "state" + (live ? " live" : ""); }
