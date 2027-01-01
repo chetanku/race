@@ -146,7 +146,7 @@ class App:
                     slug = re.sub(r"[^a-z0-9]+", "-", L["name"].lower()).strip("-")[:40] or "lane"
                     write_atomic(r["folder"] / f"answer-{n}-{slug}.md", o["answer"] + "\n")
                 lanes.append({"lane": L["lane"], "name": L["name"], "model": L["model"], "provider": L["provider"], "color": L["color"],
-                              "max_tokens": L.get("max_tokens"), "thinking_budget": L.get("thinking_budget"), "engine": lane_engine(L),
+                              "server_name": L["server_name"], "max_tokens": L.get("max_tokens"), "thinking_budget": L.get("thinking_budget"), "engine": lane_engine(L),
                               "status": o.get("status", "not run"), "result": o.get("result"), "check": o.get("check"),
                               "error": o.get("error"), "answer": o.get("answer")})
             body = {k: r[k] for k in ("id", "at", "prompt_name", "prompt", "mode", "thinking", "max_tokens", "verdict")} | {"version": __version__,
@@ -342,7 +342,7 @@ class Handler(BaseHTTPRequestHandler):
         g, j = s.settings["general"], s.settings["judge"]
         out = {"version": __version__, "admin": local, "title": g["title"], "theme": g["theme"], "mode": g["mode"],
                "thinking": g["thinking"],
-               "lanes": [{k: L[k] for k in ("lane", "id", "name", "model", "color", "provider")} | {"engine": lane_engine(L)} for L in s.lanes()],
+               "lanes": [{k: L[k] for k in ("lane", "id", "name", "model", "color", "provider", "server_name")} | {"engine": lane_engine(L)} for L in s.lanes()],
                "model_count": len(s.settings["models"]),
                "prompts": [{"id": p["id"], "name": p["name"], "text": p["text"], "file": (p["attachment"] or {}).get("name"),
                             "check": bool(p["check"])} for p in s.prompts],
@@ -416,6 +416,8 @@ class Handler(BaseHTTPRequestHandler):
     def post_model(self, d):
         m = d.get("model") if isinstance(d.get("model"), dict) else {}
         ok = clean_model(m)
+        if "server_name" not in m:
+            del ok["server_name"]  # not given: keep the name this server already has
         keys.check(d.get("key"))
         saved = self.app.store.put_model(ok)
         self.save_key(d, saved["provider"], saved["base_url"])
@@ -632,7 +634,7 @@ class Handler(BaseHTTPRequestHandler):
             stamp = time.strftime("%Y-%m-%d_%H%M%S")
             write_atomic(self.app.store.results / f"{stamp}_load-test.json",
                          json.dumps({"at": stamp, "lane": lane["name"], "model": lane["model"], "provider": lane["provider"], "engine": lane_engine(lane),
-                                     "color": lane["color"], "version": __version__, "levels": rows}, indent=2))
+                                     "server_name": lane["server_name"], "color": lane["color"], "version": __version__, "levels": rows}, indent=2))
             emit({"t": "done", "run": f"{stamp}_load-test"})
 
         self.stream(work, cancel)

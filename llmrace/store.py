@@ -98,6 +98,7 @@ def clean_model(d):
             "max_tokens": number(d, "max_tokens", "Answer length limit", 16, 200000, optional=True),
             "thinking_budget": number(d, "thinking_budget", "Thinking budget", 16, 200000, optional=True),
             "engine": choice({"engine": d.get("engine") or ""}, "engine", "Engine", ("", *ENGINES)) if provider == "server" else "",
+            "server_name": text({"n": d.get("server_name") or ""}, "n", "Server name", 24, required=False) if provider in ("server", "other") else "",
             "copies": number(d, "copies", "Copies", 1, MAX_LANES, optional=True) or 1,
             "enabled": d.get("enabled", True) is not False}
 
@@ -261,9 +262,14 @@ class Store:
             same = next((x for x in models if (x["provider"], x["base_url"]) == (m["provider"], m["base_url"])), {})
             if "engine_found" in same:
                 m["engine_found"] = same["engine_found"]
+            if "server_name" not in d:
+                m["server_name"] = same.get("server_name", "")
             trial = models[:i] + [m] + models[i + 1:] if i is not None else models + [m]
             if sum(x["copies"] for x in trial if x["enabled"]) > MAX_LANES:
                 raise Invalid(f"A race can have up to {MAX_LANES} lanes. Turn another model off first.")
+            for x in trial:  # the name belongs to the server, so every model on it shows the same one
+                if (x["provider"], x["base_url"]) == (m["provider"], m["base_url"]):
+                    x["server_name"] = m["server_name"]
             self.settings["models"] = trial
             self.save()
             return m
@@ -289,6 +295,13 @@ class Store:
                 for n in range(m["copies"]):
                     out.append({**m, "lane": f"{m['id']}-{n + 1}",
                                 "name": f"{m['name']} #{n + 1}" if m["copies"] > 1 else m["name"]})
+        # The same model on two servers: add the server, so the scoreboard and the judge's verdict can tell them apart.
+        servers = {}
+        for L in out:
+            servers.setdefault(L["name"], set()).add(L["server_name"])
+        for L in out:
+            if L["server_name"] and len(servers[L["name"]]) > 1:
+                L["name"] += f" · {L['server_name']}"
         return out[:MAX_LANES]
 
     # prompts
@@ -369,7 +382,7 @@ class Store:
         return sum(1 for _ in self.results.glob("*/race.json"))
 
     def export_csv(self):
-        cols = ["at", "prompt", "mode", "lane", "model", "status", "first_token_s", "server_first_token_s", "first_word_s", "total_s",
+        cols = ["at", "prompt", "mode", "lane", "server", "model", "status", "first_token_s", "server_first_token_s", "first_word_s", "total_s",
                 "tokens_per_s", "server_tokens_per_s", "words_per_s", "tokens", "thinking_tokens", "words", "check", "judge_overall", "judge_winner", "error"]
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -379,7 +392,7 @@ class Store:
             overall = {a.get("lane_id"): a.get("overall") for a in verdict.get("answers", [])}
             for L in r.get("lanes", []):
                 t = L.get("result") or {}
-                row = [r.get("at"), r.get("prompt_name"), r.get("mode"), L.get("name"), t.get("model") or L.get("model"),
+                row = [r.get("at"), r.get("prompt_name"), r.get("mode"), L.get("name"), L.get("server_name"), t.get("model") or L.get("model"),
                        L.get("status"), t.get("first_token_s"), t.get("server_ttft_s"), t.get("first_word_s"), t.get("total_s"),
                        t.get("tokens_per_s"), t.get("server_gen_tps"), t.get("words_per_s"),
                        t.get("out_tokens") or t.get("tokens"), t.get("thinking_tokens"),

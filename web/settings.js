@@ -117,6 +117,7 @@ function connForm(root) {
 
 // ---- Models
 const opened = new Map(), hostOf = (c) => (c.provider === "server" || c.provider === "other" ? c.base_url.replace(/^https?:\/\//, "").replace(/\/v1$/, "") : "");
+const serverName = (c) => (cfg().models.find((m) => m.provider === c.provider && m.base_url === c.base_url) || {}).server_name || "";
 function drawModels() {
   const list = $("model-list"), ms = cfg().models;
   // Everything the saved connections offer that isn't in the race yet, whether the key came from here or from the judge.
@@ -127,14 +128,14 @@ function drawModels() {
   const added = (m) => {
     const row = el("div", "row" + (m.enabled ? "" : " off")), sw = el("span", "sw"), g = el("div", "grow"), [t, c] = PILL[(status[m.id] || {}).status] || ["Checking…", ""], pill = el("span", "pill " + c, t);
     sw.style.background = m.color; pill.title = (status[m.id] || {}).detail || "";
-    g.append(el("div", "t", m.name), el("div", "d", [ENGINES[m.engine || m.engine_found] || NAMES[m.provider], hostOf(m), m.model, m.copies > 1 ? `${m.copies} copies` : ""].filter(Boolean).join(" · ")));
+    g.append(el("div", "t", m.name), el("div", "d", [ENGINES[m.engine || m.engine_found] || NAMES[m.provider], m.server_name, hostOf(m), m.model, m.copies > 1 ? `${m.copies} copies` : ""].filter(Boolean).join(" · ")));
     const edit = el("button", "btn small", "Edit"), tg = el("button", "tg"); tg.setAttribute("role", "switch"); tg.setAttribute("aria-label", `${m.name} on`); setSwitch(tg, m.enabled);
     edit.onclick = () => openDrawer(m); tg.onclick = attempt(async () => { await api("/api/models/toggle", { id: m.id, enabled: !m.enabled }); await refresh(); });
     row.append(sw, g, pill, edit, tg); return row;
   };
   const offer = (c) => {
     const row = el("div", "row"), g = el("div", "grow"), add = el("button", "btn small", "Add"); add.setAttribute("aria-label", `Add ${c.model}`);
-    g.append(el("div", "", c.model), el("div", "d", [ENGINES[c.engine] || NAMES[c.provider], hostOf(c)].filter(Boolean).join(" · ")));
+    g.append(el("div", "", c.model), el("div", "d", [ENGINES[c.engine] || NAMES[c.provider], serverName(c), hostOf(c)].filter(Boolean).join(" · ")));
     add.onclick = attempt(async () => { add.disabled = true; try { await addSeveral([c.model], { provider: c.provider, base_url: c.base_url }, {}); } finally { add.disabled = false; } });
     row.append(g, add); return row;
   };
@@ -154,6 +155,7 @@ async function checkModels() {
   if (!cfg().connections.length) { found = []; return drawModels(); }
   try { const d = await api("/api/status"); status = d.models; found = d.found; drawModels(); } catch (e) { toast(e.message, true); }
 }
+let srvAt = null, srvTyped = false;                        // which address the server name belongs to, and if it was typed by hand
 let D = null, editing = null, color = COLORS[0], named = false, before = null;
 function openDrawer(m) {
   editing = m || null; before = document.activeElement; D = D || connForm($("d-conn"));
@@ -161,7 +163,7 @@ function openDrawer(m) {
   const last = cfg().models.at(-1), used = cfg().models.map((x) => x.color);
   D.onmodels = (ms) => { if (editing) return; const n = ms.length; $("d-one").hidden = n > 1; $("d-several").hidden = n < 2; $("d-save").textContent = n > 1 ? `Add ${n} models` : "Save model"; if (n === 1 && !named) $("d-name").value = niceName(ms[0]); };
   $("d-one").hidden = false; $("d-several").hidden = true; $("d-save").textContent = "Save model"; $("d-name").value = ""; named = !!m;
-  $("d-engine").value = (m && m.engine) || ""; D.onengine = drawEngine;
+  $("d-engine").value = (m && m.engine) || ""; srvAt = null; srvTyped = false; D.onengine = () => { drawEngine(); drawServer(); };
   D.load(m || { ...(last || { provider: "server", base_url: DEFAULT_URL.server }), model: "", many: true });
   $("d-name").value = m ? m.name : $("d-name").value; color = m ? m.color : COLORS.find((c) => !used.includes(c)) || COLORS[0];
   $("d-max").value = (m && m.max_tokens) || ""; $("d-think").value = (m && m.thinking_budget) || ""; $("d-copies").value = m ? m.copies : 1;
@@ -176,6 +178,13 @@ function drawEngine() {
   $("d-engine-note").textContent = eng === "omlx" ? "" : eng ? `Races work as normal. Turning thinking off is in beta on ${ENGINES[eng] || "this server"}.` : "The program that runs your models. Each one turns thinking off its own way.";
 }
 $("d-engine").onchange = drawEngine;
+function drawServer() {
+  const c = D.conn(), at = `${c.provider} ${c.base_url}`; $("d-server-f").hidden = c.provider !== "server" && c.provider !== "other";
+  if (at === srvAt) return;
+  const known = serverName(c); if (known || !srvTyped) { $("d-server").value = known; srvTyped = false; }
+  srvAt = at;
+}
+$("d-server").oninput = () => { srvTyped = true; };
 function closeDrawer() { document.body.classList.remove("open"); if (before && before.isConnected) before.focus(); }
 function drawColors() {
   $("d-colors").replaceChildren(...[...new Set([...COLORS, color])].map((c, i) => {
@@ -185,8 +194,8 @@ function drawColors() {
 $("add-model").onclick = () => openDrawer(); $("d-x").onclick = $("d-cancel").onclick = $("scrim").onclick = closeDrawer;
 $("d-name").oninput = () => { named = true; };
 $("d-save").onclick = attempt(async () => {
-  if (!editing && D.models().length > 1) return addSeveral(D.models(), { ...D.conn(), engine: $("d-engine").value }, D.secret());
-  const model = { id: editing ? editing.id : "", ...D.conn(), engine: $("d-engine").value, model: editing ? D.model() : D.models()[0] || "", name: $("d-name").value, color, max_tokens: $("d-max").value, thinking_budget: $("d-think").value, copies: $("d-copies").value, enabled: editing ? editing.enabled : true };
+  if (!editing && D.models().length > 1) return addSeveral(D.models(), { ...D.conn(), engine: $("d-engine").value, server_name: $("d-server").value }, D.secret());
+  const model = { id: editing ? editing.id : "", ...D.conn(), engine: $("d-engine").value, server_name: $("d-server").value, model: editing ? D.model() : D.models()[0] || "", name: $("d-name").value, color, max_tokens: $("d-max").value, thinking_budget: $("d-think").value, copies: $("d-copies").value, enabled: editing ? editing.enabled : true };
   $("d-save").disabled = true;
   try { await api("/api/models/save", { model, ...D.secret() }); } finally { $("d-save").disabled = false; }
   closeDrawer(); await refresh(); toast("Model saved"); checkModels();

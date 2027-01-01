@@ -129,6 +129,7 @@ h1 { font-size:22px; margin:0 0 14px; letter-spacing:-.01em; }
 .clean .top, .clean .controls { display:none; }
 .lanes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:16px; }
 .lane { container-type:inline-size; background:var(--card); box-shadow:var(--shadow); border-radius:22px; padding:22px; display:flex; flex-direction:column; min-width:0; }
+.server { align-self:flex-start; max-width:100%; margin-bottom:16px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:color-mix(in srgb,var(--c) 16%,var(--card)); font-size:clamp(22px,2.2vw,34px); font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
 .lhead { display:flex; align-items:center; gap:14px; } .lhead .dot { width:14px; height:14px; border-radius:50%; background:var(--c); flex:none; box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 20%,transparent); }
 .lane h2 { font-size:clamp(24px,2.4vw,38px); line-height:1.1; margin:0; overflow-wrap:anywhere; }
 .detail { margin:6px 0 0 28px; color:var(--muted); overflow-wrap:anywhere; }

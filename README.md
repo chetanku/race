@@ -35,6 +35,7 @@ Race runs on a Mac, with Windows and Linux in [beta](#windows-and-linux-beta). I
 - Connect to oMLX, LM Studio, Ollama, vLLM, OpenAI, Anthropic, or anything else with an OpenAI-compatible address. [Good to know](#good-to-know) says which ones have been tested.
 - Enter each key once, then tick the models you want from a list grouped by maker.
 - Give each model its own name, colour, answer length limit and thinking budget.
+- Name your servers, so each lane shows in big letters which computer it runs on.
 - Start with five ready-made prompts, or write your own and attach a text or CSV file.
 
 ### Results

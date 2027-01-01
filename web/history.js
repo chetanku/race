@@ -47,12 +47,12 @@ function nameTag(L, tag) { const e = el(tag, "who", L.info.name); e.style.setPro
 function drawRun(d) {
   const top = el("div", "rtop"); top.append(el("h2", "", d.kind === "load" ? "Load test" : d.prompt_name), el("p", "sub", when(d.at)));
   if (d.kind === "load") {
-    return [top, part(d.lane, el("p", "note", [maker(d.model, d.provider), d.model].filter((x) => x !== "Other models").join(" · ")), loadTable(d.levels, d.color || COLORS[0])),
+    return [top, part(d.lane, el("p", "note", [d.server_name, maker(d.model, d.provider), d.model].filter((x) => x && x !== "Other models").join(" · ")), loadTable(d.levels, d.color || COLORS[0])),
       part("How to read this", el("p", "", "Several people asked this model at the same moment. All together is every token written, divided by the time until the last person was done. Each person is the average speed one of them saw. Wait is the time to their first token."),
         ...(d.levels.some((r) => r.counted === false) ? [el("p", "", "This server sends no token counts, so these speeds are estimates.")] : [])), foot(d)];
   }
   // The same shape the race page uses.
-  const all = d.lanes.map((L, i) => ({ info: { lane: L.lane, name: L.name, model: L.model, provider: L.provider, color: L.color || COLORS[i % COLORS.length] }, raw: L, result: L.result, checked: L.check }));
+  const all = d.lanes.map((L, i) => ({ info: { lane: L.lane, name: L.name, model: L.model, provider: L.provider, color: L.color || COLORS[i % COLORS.length], server_name: L.server_name || "" }, raw: L, result: L.result, checked: L.check }));
   const out = [top], R = (f) => all.map((L) => el("td", "", L.result ? f(L.result, L) : "–")), row = (label, f) => [el("td", "fk", label), ...R(f)];
   if (d.verdict) { const box = el("div"); drawVerdict(box, d.verdict, all); if (d.verdict.instructions) box.append(el("div", "vsub", "Your instructions to the judge"), el("p", "plain", d.verdict.instructions)); out.push(part("The judge", box)); }
   const lines = el("div"); if (all.length > 1 && scoreLines(lines, all)) out.push(part("Scoreboard", lines));
@@ -60,6 +60,7 @@ function drawRun(d) {
   out.push(part("Timings", table(["", ...all.map((L) => nameTag(L, "th"))], [
     [el("td", "fk", "Model"), ...all.map((L) => el("td", "", L.info.model))],
     [el("td", "fk", "Made by"), ...all.map((L) => el("td", "", maker(L.info.model, L.info.provider)))],
+    ...(all.some((L) => L.info.server_name) ? [[el("td", "fk", "Server"), ...all.map((L) => el("td", "", L.info.server_name || "–"))]] : []),
     [el("td", "fk", "Ran on"), ...all.map((L) => el("td", "", ENGINES[L.raw.engine] ? `Own server, ${ENGINES[L.raw.engine]}` : RUNS_ON[L.info.provider] || L.info.provider))],
     [el("td", "fk", "Result"), ...all.map((L) => el("td", "", STATUS[L.raw.status] || L.raw.status))],
     ...(any((r) => r.server_ttft_s) ? [row("First token, from the server", (r) => secs(r.server_ttft_s))] : []),

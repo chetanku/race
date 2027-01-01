@@ -206,6 +206,30 @@ class Racing(Base):
         self.assertIn("Can't reach", ends[2]["msg"])
         self.assertEqual([L["status"] for L in self.store.races()[0]["lanes"]], ["done", "error", "error"])
 
+    def test_server_names(self):
+        other, url2 = demo.start(self.key, self.pace)
+        self.addCleanup(lambda: (other.shutdown(), other.server_close()))
+        self.add(name="Same", server_name="Desk Mac"), self.add(name="Same", base_url=url2, server_name="Studio")
+        self.add("demo-thinker")  # no name given: takes the one its server already has
+        lanes = self.state()["lanes"]
+        self.assertEqual([(L["name"], L["server_name"]) for L in lanes],
+                         [("Same · Desk Mac", "Desk Mac"), ("Same · Studio", "Studio"), ("demo-thinker", "Desk Mac")])
+        self.judge_on()
+        r, _ = self.race("homework")
+        v = self.post("/api/judge", {"race": r["race"]})[-1]
+        self.assertEqual(len({a["lane"] for a in v["answers"]}), 3)
+        for hidden in ("Desk Mac", "Studio"):
+            self.assertNotIn(hidden, json.dumps(self.fake.seen[-1]))  # a blind judge isn't told
+        self.assertEqual([L["server_name"] for L in self.store.races()[0]["lanes"]], ["Desk Mac", "Studio", "Desk Mac"])
+        self.assertIn(",Studio,", self.http("GET", "/api/export.csv")[1])
+        # renaming through one model renames the server for all of them, and survives a restart
+        m = self.state()["settings"]["models"]
+        self.post("/api/models/save", {"model": {**m[0], "server_name": "Laptop"}})
+        self.post("/api/models/toggle", {"id": m[2]["id"], "enabled": False})
+        self.assertEqual([x["server_name"] for x in store.Store(self.tmp.name).settings["models"]], ["Laptop", "Studio", "Laptop"])
+        self.post("/api/models/save", {"model": {**m[0], "server_name": "x" * 25}}, 400)
+        self.assertEqual(store.clean_model({k: v for k, v in m[0].items() if k != "server_name"})["server_name"], "")  # saved by an older version
+
     def test_load(self):
         self.add()
         ev = self.post("/api/load", {"lane": self.state()["lanes"][0]["lane"], "levels": [1, 3]})
