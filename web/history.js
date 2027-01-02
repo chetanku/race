@@ -64,7 +64,11 @@ function drawRun(d) {
     [el("td", "fk", "Ran on"), ...all.map((L) => el("td", "", ENGINES[L.raw.engine] ? `Own server, ${ENGINES[L.raw.engine]}` : RUNS_ON[L.info.provider] || L.info.provider))],
     [el("td", "fk", "Result"), ...all.map((L) => el("td", "", STATUS[L.raw.status] || L.raw.status))],
     ...(any((r) => r.server_ttft_s) ? [row("First token, from the server", (r) => secs(r.server_ttft_s))] : []),
-    row("First token, our stopwatch", (r) => secs(r.first_token_s)), row("Answer started", (r) => (r.empty ? "–" : secs(r.first_word_s))), row("Total", (r) => secs(r.total_s)),
+    row("First token, our stopwatch", (r) => secs(r.first_token_s)),
+    ...(any((r) => r.server_answer_s) ? [row("Answer started, from the server", (r) => (r.empty ? "–" : secs(r.server_answer_s)))] : []),
+    row("Answer started, our stopwatch", (r) => (r.empty ? "–" : secs(r.first_word_s))),
+    ...(any((r) => r.server_total_s) ? [row("Total, from the server", (r) => secs(r.server_total_s))] : []),
+    row("Total, our stopwatch", (r) => secs(r.total_s)),
     ...(any((r) => r.server_gen_tps) ? [row("Tokens per second, from the server", (r) => num(r.server_gen_tps))] : []),
     row("Tokens per second, our stopwatch", (r) => num(r.tokens_per_s)), row("Words per second", (r) => num(r.words_per_s || null)),
     ...(any((r) => r.server_prefill_tps) ? [row("Reading speed, tokens per second", (r) => num(r.server_prefill_tps && Math.round(r.server_prefill_tps)))] : []),
@@ -86,7 +90,7 @@ function drawRun(d) {
   out.push(part("Settings for this run", facts([["Models answered", RAN[d.mode] || d.mode], ["Thinking", !all.some((L) => isLocal(L.info.provider)) ? "" : (d.thinking ? "On" : "Off") + (all.every((L) => isLocal(L.info.provider)) ? "" : ", local models only")], ["Answer length limit", num(d.max_tokens) + " tokens"],
     ...all.filter((L) => L.raw.max_tokens).map((L) => [`${L.info.name}: answer length limit`, num(L.raw.max_tokens) + " tokens"]), ...all.filter((L) => L.raw.thinking_budget).map((L) => [`${L.info.name}: thinking budget`, num(L.raw.thinking_budget) + " tokens"]),
     ["Judge", d.verdict ? d.verdict.judge_model : "Not used"], ["Run ID", d.run]])));
-  out.push(part("How this was measured", el("p", "", "Our stopwatch runs on the computer that ran Race. It starts when the question is sent and includes the network. Speed is counted from the first token to the last. Numbers marked \"from the server\" were measured by the model server itself and leave the network out."),
+  out.push(part("How this was measured", el("p", "", "Our stopwatch runs on the computer that ran Race. It starts when the question is sent and includes the network. Speed is counted from the first token to the last. Numbers marked \"from the server\" were measured by the model server itself and leave out the network and any time spent loading the model."),
     el("p", "", "One race is one sample. Run it a few times before you draw conclusions.")), foot(d));
   return out;
 }

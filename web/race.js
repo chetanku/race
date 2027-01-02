@@ -207,15 +207,17 @@ function finish(L, ev) {
   L.result = ev; L.state = "done";
   const own = ev.server_ttft_s !== undefined && ev.server_ttft_s !== null;
   L.ttft.textContent = fmtS(own ? ev.server_ttft_s : ev.first_token_s); if (own) L.ttftU.textContent = "seconds (from the server)";
-  L.first.textContent = fmtS(ev.first_word_s); L.total.textContent = fmtS(ev.total_s);
+  const theirs = (v) => v !== undefined && v !== null, ans = theirs(ev.server_answer_s), tot = theirs(ev.server_total_s);
+  L.first.textContent = fmtS(ans ? ev.server_answer_s : ev.first_word_s); L.total.textContent = fmtS(tot ? ev.server_total_s : ev.total_s);
+  if (ans) L.firstU.textContent = "seconds (from the server)"; else if (own) L.firstU.textContent = "seconds (our stopwatch)";
+  if (tot) L.totalU.textContent = "seconds (from the server)"; else if (own) L.totalU.textContent = "seconds (our stopwatch)";
   const th = ev.first_word_s - ev.first_token_s;
-  if (ev.thought_first && th > 0.05) L.firstU.textContent = `seconds, after ${fmtS(th)} s of thinking`;
+  if (ev.thought_first && th > 0.05) L.firstU.textContent = `seconds, after ${fmtS(th)} s of thinking${own ? " (our stopwatch)" : ""}`;
   if (ev.server_gen_tps) { L.speed.textContent = ev.server_gen_tps.toFixed(1); L.speedU.textContent = "tokens per second (from the server)"; }
   else if (ev.tokens_per_s) { L.speed.textContent = ev.tokens_per_s.toFixed(1); L.speedU.textContent = "tokens per second"; }
   else if (ev.words_per_s) { L.speed.textContent = ev.words_per_s.toFixed(1); L.speedU.textContent = "words per second"; }
   else { L.speed.textContent = "–"; L.speedU.textContent = "answer too short to measure"; }
   if (ev.prompt_tokens) L.eng.textContent = `Read ${ev.prompt_tokens} tokens${ev.cached_tokens ? ` (${ev.cached_tokens} from cache)` : ""}${ev.server_prefill_tps ? ` at ${Math.round(ev.server_prefill_tps)} per second` : ""} · wrote ${ev.out_tokens}${ev.thinking_tokens ? `, ${ev.thinking_tokens} of them thinking` : ""}`;
-  if (own) L.eng.textContent += `${L.eng.textContent ? " · " : ""}first token after ${fmtS(ev.first_token_s)} s with network and waiting`;
   setState(L, ev.empty ? "NO ANSWER" : ev.cut ? "CUT OFF" : "DONE");
   if (ev.empty || ev.cut) {
     L.after = el("span", "cutnote", (ev.empty ? "No answer came back" : "Answer cut off") + (ev.cut ? `: ${ev.cut}. You can raise the limit in Settings.` : "."));
@@ -262,15 +264,18 @@ function scoreLines(box, all) {
     for (const o of s.slice(1)) { const x = low ? f(o) / Math.max(f(best), 0.001) : f(best) / Math.max(f(o), 0.001); add(label, x, ...(x < 1.05 ? [best, " and ", o, " were about the same."] : [best, ...say(x, best, o)])); }
   };
   // Like with like: the servers' own times only if every lane has one, otherwise the stopwatch for everybody.
-  const has = (L) => L.result.server_ttft_s !== undefined && L.result.server_ttft_s !== null, own = done.every(has), mixed = !own && done.some(has);
-  const tt = (L) => (own ? L.result.server_ttft_s : L.result.first_token_s);
-  compare("First token", tt, true, (x, a, b) => [` reacted ${fmtX(x)}× sooner than `, b, `: ${fmtS(tt(a))} s against ${fmtS(tt(b))} s${mixed ? ", network included for both" : ""}.`]);
-  compare("Answer started", (L) => L.result.first_word_s, true, (x, a, b) => [` started its answer ${fmtX(x)}× sooner than `, b, `: ${fmtS(a.result.first_word_s)} s against ${fmtS(b.result.first_word_s)} s.`]);
+  const pick = (theirs, ours) => {
+    const has = (L) => L.result[theirs] !== undefined && L.result[theirs] !== null, own = done.every(has);
+    return [(L) => L.result[own ? theirs : ours], !own && done.some(has) ? ", by our stopwatch with the network included for both" : ""];
+  };
+  const [tt, ttNote] = pick("server_ttft_s", "first_token_s"), [an, anNote] = pick("server_answer_s", "first_word_s"), [to, toNote] = pick("server_total_s", "total_s");
+  compare("First token", tt, true, (x, a, b) => [` reacted ${fmtX(x)}× sooner than `, b, `: ${fmtS(tt(a))} s against ${fmtS(tt(b))} s${ttNote}.`]);
+  compare("Answer started", an, true, (x, a, b) => [` started its answer ${fmtX(x)}× sooner than `, b, `: ${fmtS(an(a))} s against ${fmtS(an(b))} s${anNote}.`]);
   // Tokens are only comparable when the numbers come from the same kind of source; otherwise use words.
   const srv = done.every((L) => L.result.server_gen_tps), same = new Set(done.map((L) => L.info.model)).size === 1 && done.every((L) => L.result.tokens_per_s);
   const sp = (L) => (srv ? L.result.server_gen_tps : same ? L.result.tokens_per_s : L.result.words_per_s), unit = srv || same ? "tokens" : "words";
   compare("Speed", sp, false, (x, a, b) => [` wrote ${fmtX(x)}× more ${unit} per second than `, b, `: ${sp(a).toFixed(1)} against ${sp(b).toFixed(1)}.`], done.filter(sp));
-  compare("Finished", (L) => L.result.total_s, true, (x, a, b) => [` finished ${fmtX(x)}× sooner than `, b, `: ${fmtS(a.result.total_s)} s against ${fmtS(b.result.total_s)} s.`]);
+  compare("Finished", to, true, (x, a, b) => [` finished ${fmtX(x)}× sooner than `, b, `: ${fmtS(to(a))} s against ${fmtS(to(b))} s${toNote}.`]);
   if (done.some((L) => L.result.server_gen_tps || L.result.words_per_s)) {
     const wps = (L) => L.result.words_per_s || (L.result.server_gen_tps || 0) * 0.75;  // counted words first, a guess from tokens second
     const slow = done.filter(wps).sort((a, b) => wps(a) - wps(b))[0], x = wps(slow) / READING_WPS;

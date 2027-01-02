@@ -147,7 +147,9 @@ def run_openai(lane, client, prompt, max_tokens, thinking, r):
     own = ux.get("generation_tokens_per_second")
     if isinstance(own, (int, float)) and own > 0:
         r.server = {"server_gen_tps": round(own, 1), "server_ttft_s": ux.get("time_to_first_token"),
-                    "server_prefill_tps": ux.get("prompt_tokens_per_second")}
+                    "server_prefill_tps": ux.get("prompt_tokens_per_second"), "server_total_s": ux.get("total_time")}
+        if not thoughts and not hidden:  # oMLX's first visible token counts thinking, so it only marks the answer without it
+            r.server["server_answer_s"] = ux.get("time_to_first_visible_token")
     tokens = getattr(usage, "completion_tokens", None) or None
     if usage:
         r.server |= {"out_tokens": tokens, "thinking_tokens": hidden, "prompt_tokens": usage.prompt_tokens,
