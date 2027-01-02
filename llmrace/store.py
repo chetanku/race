@@ -382,7 +382,7 @@ class Store:
         return sum(1 for _ in self.results.glob("*/race.json"))
 
     def export_csv(self):
-        cols = ["at", "prompt", "mode", "lane", "server", "model", "status", "first_token_s", "server_first_token_s", "first_word_s", "total_s",
+        cols = ["at", "prompt", "mode", "lane", "server", "model", "status", "first_token_s", "server_first_token_s", "first_word_s", "server_first_word_s", "total_s", "server_total_s",
                 "tokens_per_s", "server_tokens_per_s", "words_per_s", "tokens", "thinking_tokens", "words", "check", "judge_overall", "judge_winner", "error"]
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -393,7 +393,8 @@ class Store:
             for L in r.get("lanes", []):
                 t = L.get("result") or {}
                 row = [r.get("at"), r.get("prompt_name"), r.get("mode"), L.get("name"), L.get("server_name"), t.get("model") or L.get("model"),
-                       L.get("status"), t.get("first_token_s"), t.get("server_ttft_s"), t.get("first_word_s"), t.get("total_s"),
+                       L.get("status"), t.get("first_token_s"), t.get("server_ttft_s"), t.get("first_word_s"), t.get("server_answer_s"),
+                       t.get("total_s"), t.get("server_total_s"),
                        t.get("tokens_per_s"), t.get("server_gen_tps"), t.get("words_per_s"),
                        t.get("out_tokens") or t.get("tokens"), t.get("thinking_tokens"),
                        t.get("words"), (L.get("check") or {}).get("summary"), overall.get(L.get("lane")),

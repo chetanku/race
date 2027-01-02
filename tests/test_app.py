@@ -673,14 +673,24 @@ class Accuracy(unittest.TestCase):
         self.assertIn("no token count", d["note"])
 
     def test_omlx_numbers_pass_through(self):
-        own = {"generation_tokens_per_second": 48.76, "time_to_first_token": 0.11, "prompt_tokens_per_second": 905.5}
+        own = {"generation_tokens_per_second": 48.76, "time_to_first_token": 0.11, "prompt_tokens_per_second": 905.5,
+               "time_to_first_visible_token": 0.12, "total_time": 1.75}
         d, t = self.go(own=own)
         self.assertEqual((d["server_gen_tps"], d["server_ttft_s"], d["server_prefill_tps"]), (48.8, 0.11, 905.5))
+        self.assertEqual((d["server_answer_s"], d["server_total_s"]), (0.12, 1.75))
         self.near(d["first_token_s"], t["first"], extra=0.03)  # ours is kept as well
         self.near(d["tokens_per_s"], t["all_tps"])
         off = abs(t["all_tps"] - 48.76) / 48.76  # a slow computer can't keep the pace, and then the note is right to appear
         if off < 0.1 or off > 0.2:
             self.assertEqual("stopwatch" in d["note"], off > 0.2, (d["note"], t["all_tps"]))
+
+    def test_omlx_first_visible_token_isnt_the_answer_when_it_thinks(self):
+        own = {"generation_tokens_per_second": 48.76, "time_to_first_token": 0.11, "time_to_first_visible_token": 0.12, "total_time": 1.75}
+        for hide in (False, True):
+            d, t = self.go(think=60, answer=40, hide=hide, own=own)
+            self.assertNotIn("server_answer_s", d)
+            self.assertEqual(d["server_total_s"], 1.75)
+            self.near(d["first_word_s"], t["answer"], extra=0.03)
 
     def test_a_server_that_exaggerates(self):
         d, _ = self.go(answer=130, own={"generation_tokens_per_second": 400.0, "time_to_first_token": 0.1})

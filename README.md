@@ -19,7 +19,7 @@ Race runs on a Mac, with Windows and Linux in [beta](#windows-and-linux-beta). I
 ### Timing
 
 - See the time to first token, when the answer started, tokens per second and total time for every model.
-- Get oMLX's own numbers for first token and speed. Everything else is timed with a stopwatch.
+- Get oMLX's own numbers for first token, answer started, speed and total. Other models are timed with a stopwatch.
 - Compare models on a scoreboard that only uses numbers measured the same way.
 - Run a load test with up to 16 questions at once, to see how a model copes with several people.
 
@@ -111,11 +111,11 @@ If two models run on the same computer, choose "One by one" on the Race page. Ot
 | Speed | Tokens per second, from the first token to the last |
 | Total | From sending the question to the end of the answer |
 
-If your server measures itself, as oMLX does, First token and Speed show the server's own numbers and say "from the server". oMLX's first token is the time it spent reading your question. It leaves out the network and any wait before it began, so the line under the numbers also shows the time our stopwatch measured.
+If your server measures itself, as oMLX does, all four numbers are the server's own and say "from the server". They leave out the network and any time spent loading the model. With Thinking on, oMLX doesn't say when the answer itself began, so Answer started comes from our stopwatch and says so. While an answer is being written, the clocks on the page are our stopwatch. They switch to the server's numbers when it finishes. The full report in History keeps both.
 
 Everything else is timed with a stopwatch on the computer running Race. That includes the network, which is a real part of the wait for a cloud model. For the cleanest numbers, run Race on the same computer as your models.
 
-The scoreboard compares like with like. If only one model has its own server time, both are compared by stopwatch.
+The scoreboard compares like with like. If any model has no server time of its own, all of them are compared by stopwatch.
 
 A few more things that matter when you compare:
 
